@@ -5,12 +5,9 @@ set -euo pipefail
 # Managed by the dotfiles repo; run it (it re-uses sudo itself) after
 # `home-manager switch`. Idempotent: no-op when the file is already correct.
 #
-# The file uses pam_unix ONLY. Deliberately no pam_faillock and no pam_deny:
-# a failed unlock must never count toward PAM account lockout (June 2026
-# i3lock incident), and without this file hyprlock falls back to
-# /etc/pam.d/su -> pam_rootok.so, which rejects every non-root password.
-# That fallback is exactly why the Aug 2026 "my password did not work"
-# happened.
+# Keep pam_faillock out of the locker: failed unlocks must not cause
+# account lockout. Only pass the password to GNOME Keyring after pam_unix
+# accepts it. Hyprlock calls pam_authenticate, not pam_open_session.
 
 if [[ "${EUID}" -ne 0 ]]; then
   exec sudo "$0" "$@"
@@ -23,9 +20,10 @@ trap 'rm -f "$tmp"' EXIT
 cat > "$tmp" <<'EOF'
 #%PAM-1.0
 # Managed by ~/dotfiles/bin/cbox-setup-hyprlock-pam - do not edit by hand.
-# pam_unix only: no pam_faillock, no pam_deny. Failed unlocks must not
-# trigger PAM account lockout.
-auth       required     pam_unix.so
+# Reject invalid account passwords before trying to unlock the login keyring.
+# Keyring failure must not reject a valid screen unlock.
+auth       requisite    pam_unix.so
+-auth      optional     pam_gnome_keyring.so
 account    required     pam_unix.so
 EOF
 
@@ -35,4 +33,4 @@ if cmp -s "$tmp" "$target"; then
 fi
 
 install -m 0444 -o root -g root "$tmp" "$target"
-echo "pam.d/hyprlock: installed (pam_unix only)"
+echo "pam.d/hyprlock: installed (optional GNOME Keyring unlock)"
