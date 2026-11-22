@@ -1,0 +1,34 @@
+#!/usr/bin/env zsh
+# Helix `editor.shell` (configs/helix/config.toml): `hx-shell <command>`.
+#
+# Helix runs every shell command (`!`, `|`, `:sh`, %sh{...}) as `<shell> <command>`
+# and pastes expansions such as %{buffer_name} into the command text before the
+# shell parses it, so a buffer called  a';rm -rf ~;'.md  would run code. A
+# command that needs editor data therefore starts with a marker and carries the
+# data in fields separated by the ASCII unit separator; this script splits the
+# fields and passes them as arguments, never through a shell parser.
+#
+#   <US>gx<US><line><US><column><US><file>   open the Obsidian link under the cursor
+#
+# Every other command goes to `zsh -c`, exactly as the old `shell = ["zsh", "-c"]`.
+
+us=$'\x1f'
+
+if [[ $1 == ${us}gx${us}* ]]; then
+  rest=${1#${us}gx${us}}
+  if [[ $rest != *${us}*${us}* ]]; then
+    print -u2 "hx-shell: malformed gx command"
+    exit 2
+  fi
+  line=${rest%%${us}*}
+  rest=${rest#*${us}}
+  col=${rest%%${us}*}
+  file=${rest#*${us}}
+  if [[ $line != <-> || $col != <-> ]]; then
+    print -u2 "hx-shell: malformed gx position"
+    exit 2
+  fi
+  exec obsidian-open-link --file="$file" --line="$line" --col="$col"
+fi
+
+exec zsh -c "$1"

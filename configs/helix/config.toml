@@ -6,7 +6,9 @@ scrolloff = 15
 cursorline = true
 cursorcolumn = true
 
-shell = ["zsh", "-c"]
+# hx-shell (bin/hx-shell) runs ordinary commands through `zsh -c` and gives gx
+# its editor data as arguments instead of shell text.
+shell = ["hx-shell"]
 color-modes = true
 text-width = 100
 
@@ -22,3 +24,11 @@ after-delay.enable = true
 [editor.soft-wrap]
 enable = true
 
+
+[keys.normal.g]
+# gx: open the Obsidian link under the cursor ([[wikilink]] or [text](note.md))
+# in Obsidian. The line is read from the saved file (auto-save above writes
+# within seconds), so text typed a moment ago is not seen yet. The \u001f
+# separators are the ASCII unit separator that hx-shell splits on; the buffer
+# name goes last so that no file name can change the other fields.
+x = ":echo %sh{\u001fgx\u001f%{cursor_line}\u001f%{cursor_column}\u001f%{buffer_name}}"
