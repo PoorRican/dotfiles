@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Prints the names of the Hermes profiles on this machine, one per line: `default`
+# (the Hermes home itself, ~/.hermes) when it exists, then every directory of
+# ~/.hermes/profiles named like a profile, sorted. The same place and the same
+# naming rule as Hermes's own `hermes profile list` and as launch-gateway, which
+# starts a gateway for any name printed here. HERMES_HOME is not consulted, for
+# the reason launch-gateway does not: the gateway always runs in ~/.hermes.
+set -euo pipefail
+
+root=$HOME/.hermes
+
+if [[ -d $root ]]; then
+  echo default
+fi
+
+shopt -s nullglob
+names=()
+for dir in "$root"/profiles/*/; do
+  name=${dir%/}
+  name=${name##*/}
+  if [[ $name =~ ^[a-z0-9][a-z0-9_-]{0,63}$ ]]; then
+    names+=("$name")
+  fi
+done
+
+if ((${#names[@]} > 0)); then
+  printf '%s\n' "${names[@]}" | LC_ALL=C sort
+fi

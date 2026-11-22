@@ -47,4 +47,26 @@ fi
 export WAYLAND_DISPLAY="${wayland_display}"
 export XDG_RUNTIME_DIR="${xdg_runtime}"
 
-exec /usr/bin/hypridle -c "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hypridle.conf"
+# Timers. The packaged config is the one Home Manager installs. The cbox shell's
+# settings (display section) write a copy of it with only the lock and display-off
+# timeouts changed to $XDG_STATE_HOME/cbox-shell/hypridle.conf (~/.local/state when
+# XDG_STATE_HOME is unset or not absolute, as the shell reads it); when that file
+# exists and is readable it wins. Deleting it brings the packaged timers back.
+state_home="${XDG_STATE_HOME:-}"
+[[ "${state_home}" == /* ]] || state_home="${HOME}/.local/state"
+override_conf="${state_home}/cbox-shell/hypridle.conf"
+packaged_conf="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hypridle.conf"
+# An empty or listener-less override would leave hypridle with no rules, so the
+# screen would never lock: such a file is ignored.
+if [[ -f "${override_conf}" && -r "${override_conf}" && -s "${override_conf}" ]] \
+  && grep -q '^listener' "${override_conf}"; then
+  idle_conf="${override_conf}"
+else
+  idle_conf="${packaged_conf}"
+fi
+echo "hypr-idle: config ${idle_conf}" >&2
+
+# hypridle comes from PATH (/usr/bin on this host); /usr/bin is the fallback.
+hypridle_bin="$(command -v hypridle || echo /usr/bin/hypridle)"
+
+exec "${hypridle_bin}" -c "${idle_conf}"

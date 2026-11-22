@@ -1,0 +1,94 @@
+# cbox Quickshell desktop shell (configs/quickshell/cbox): the top bar with its
+# drop-down panels, and the left side panel with the Hermes agent tabs and the
+# notes tab. It runs beside Waybar; Waybar is not replaced yet.
+#
+# `my.cboxShell.package` is ONE derivation holding the complete runnable shell
+# directory: the QML sources plus generated/ (themes.json, the palettes of every
+# configs/desktop-themes/*.nix plus the theme `my.desktop.theme` selects, and the
+# .qsb shaders compiled from crt/shaders/*.frag).
+# The module links it to ~/.config/quickshell/cbox and runs `quickshell -c cbox`
+# as a user service. The Quickshell binary itself is the pacman package:
+# compositor-side GL programs on this Arch host come from pacman (like Waybar and hyprlock), not from the Nix
+# store.
+#
+# Build it without a switch:
+#   nix build .#homeConfigurations.cbox.config.my.cboxShell.package
+# bin/cbox-shell-dev copies its generated/ into the worktree for live reload.
+{ config, lib, pkgs, dotfiles, ... }:
+let
+  cfg = config.my.cboxShell;
+  desktopService = import ../lib/desktop-service.nix;
+
+  homeDir = config.home.homeDirectory;
+  hmBin = homeDir + "/.local/state/nix/profiles/home-manager/home-path/bin";
+  nixBin = "/nix/var/nix/profiles/default/bin";
+
+  src = dotfiles + "/configs/quickshell/cbox";
+
+  # Every desktop theme, so the shell can switch between them at run time
+  # (Settings key `theme`). Same palette files every other desktop app renders
+  # its colours from; `default` is the theme `my.desktop.theme` selects, which
+  # the shell uses until the user picks another one.
+  themeDir = dotfiles + "/configs/desktop-themes";
+  themeNames = lib.sort lib.lessThan (lib.concatMap
+    (file: lib.optional (lib.hasSuffix ".nix" file) (lib.removeSuffix ".nix" file))
+    (builtins.attrNames (builtins.readDir themeDir)));
+  themes = lib.genAttrs themeNames (name:
+    lib.mapAttrs (_: hex: "#${hex}") (import (themeDir + "/${name}.nix")));
+  defaultTheme = config.my.desktop.theme;
+  themeCatalog = pkgs.writeText "cbox-shell-themes.json" (builtins.toJSON {
+    default = defaultTheme;
+    inherit themes;
+  });
+
+  shellDir = pkgs.runCommand "cbox-quickshell" {
+    # qsb: Qt 6 ShaderEffect needs shaders pre-compiled to .qsb, and the host has no qsb.
+    nativeBuildInputs = [ pkgs.qt6.qtshadertools ];
+  } ''
+    mkdir -p "$out"
+    cp -r ${src}/. "$out"/
+    chmod -R u+w "$out"
+
+    # generated/ is ours alone; never carry over a dev-filled copy from the source tree.
+    rm -rf "$out/generated"
+    mkdir -p "$out/generated/shaders"
+    cp ${themeCatalog} "$out/generated/themes.json"
+
+    for shader in ${src}/crt/shaders/*.frag; do
+      qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+        -o "$out/generated/shaders/$(basename "$shader").qsb" "$shader"
+    done
+  '';
+in
+{
+  imports = [ ./desktop-theme.nix ];
+
+  options.my.cboxShell.package = lib.mkOption {
+    type = lib.types.package;
+    readOnly = true;
+    description = "Complete runnable cbox Quickshell directory: sources plus generated/ (theme palettes, compiled shaders).";
+  };
+
+  config = {
+    assertions = [{
+      assertion = themes ? ${defaultTheme};
+      message = "my.desktop.theme = ${defaultTheme} has no configs/desktop-themes/${defaultTheme}.nix for the cbox shell";
+    }];
+
+    my.cboxShell.package = shellDir;
+
+    xdg.configFile."quickshell/cbox".source = cfg.package;
+
+    # Started from configs/hypr/hyprland.lua like the other desktop services.
+    # PATH matches Hyprland's: the shell launches `hermes`, `hx` and `notify-send`
+    # from the Home Manager profile.
+    systemd.user.services.hypr-cbox-shell = lib.recursiveUpdate
+      (desktopService "cbox desktop shell (quickshell bar and side panel)" "/usr/bin/quickshell -c cbox")
+      {
+        # The config is a store path baked into the symlink, so a changed shell
+        # must restart the service; Quickshell's own live reload cannot see it.
+        Unit.X-Restart-Triggers = [ "${cfg.package}" ];
+        Service.Environment = [ "PATH=${hmBin}:${nixBin}:/usr/local/bin:/usr/bin:/bin" ];
+      };
+  };
+}

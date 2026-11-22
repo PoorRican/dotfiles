@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Starts the Hermes front-end gateway for one profile on stdio. This is the one
+# place in the shell that knows how the gateway is started: Hermes ships no
+# command for it, only the module the TUI spawns.
+#
+#   launch-gateway <hermes> <profile>
+#
+# <hermes> is the `hermes` command (looked up on PATH unless it is a path), a
+# makeWrapper script whose every line but the last sets the environment the
+# interpreter needs and whose last line is the `exec`. The environment is taken
+# from that script as installed, so a Hermes upgrade needs no change here. If
+# the script is not of that shape this fails loudly instead of guessing.
+#
+# Stdout of the gateway is the protocol; everything it logs goes to stderr.
+set -euo pipefail
+
+fail() {
+  printf 'cbox-shell launch-gateway: %s\n' "$*" >&2
+  exit 78
+}
+
+[[ $# -eq 2 ]] || fail "usage: launch-gateway <hermes> <profile>"
+hermes=$1
+profile=$2
+
+[[ $profile =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "profile name '$profile' is not a plain name"
+
+wrapper=$(command -v -- "$hermes") || fail "'$hermes' was not found (a path, or a name on the shell's PATH)"
+wrapper=$(readlink -f -- "$wrapper")
+[[ -f $wrapper && -r $wrapper ]] || fail "'$wrapper' is not a readable file"
+
+mapfile -t lines <"$wrapper"
+last=$((${#lines[@]} - 1))
+while ((last > 0)) && [[ -z ${lines[last]//[[:space:]]/} ]]; do
+  last=$((last - 1))
+done
+shape() {
+  fail "$wrapper is not a makeWrapper script of the expected shape ($1); the gateway cannot be started without its environment"
+}
+((last >= 2)) || shape "too short"
+[[ ${lines[0]} =~ ^#!.*bash ]] || shape "line 1 is not a bash shebang"
+[[ ${lines[last]} =~ ^exec[[:space:]]+\"[^\"]+\"([[:space:]]+\"\$@\")?[[:space:]]*$ ]] || shape "the last line is not the final exec"
+
+name='[A-Za-z_][A-Za-z0-9_]*'
+env_lines=()
+for ((i = 1; i < last; i++)); do
+  line=${lines[i]}
+  case $line in
+    *'$('* | *'`'*) shape "line $((i + 1)) runs a command" ;;
+  esac
+  if [[ -z ${line//[[:space:]]/} || $line =~ ^"if [[ "(.*)" ]]; then"$ || $line == fi ]]; then
+    :
+  elif [[ $line =~ ^[[:space:]]*(export[[:space:]]+${name}(=.*)?|${name}=.*)$ && $line != *';'* ]]; then
+    :
+  else
+    shape "line $((i + 1)) is not an environment assignment: ${line:0:80}"
+  fi
+  env_lines+=("$line")
+done
+
+# Behaviour of the gateway comes from this script and the flags below, not from
+# whatever the shell that started the panel exported.
+for var in $(compgen -e); do
+  case $var in
+    HERMES_* | TERMINAL_CWD | PYTHON*) unset "$var" ;;
+  esac
+done
+
+eval "$(printf '%s\n' "${env_lines[@]}")"
+
+[[ -n ${HERMES_PYTHON:-} && -x $HERMES_PYTHON ]] \
+  || fail "$wrapper did not set HERMES_PYTHON to an executable interpreter (got '${HERMES_PYTHON:-}')"
+
+root=$HOME/.hermes
+if [[ $profile == default ]]; then
+  home=$root
+else
+  home=$root/profiles/$profile
+fi
+[[ -d $home ]] || fail "Hermes profile '$profile' not found: $home does not exist"
+
+export HERMES_HOME=$home
+# Tool calls and results become transcript rows; set for this process only, the
+# profile's config.yaml is not touched.
+export HERMES_TUI_TOOL_PROGRESS=all
+
+exec "$HERMES_PYTHON" -m tui_gateway.entry

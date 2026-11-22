@@ -1,0 +1,9 @@
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "message.start", "session_id": "61703554", "seq": 3}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "sessions.changed", "session_id": "", "payload": {}}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "thinking.delta", "session_id": "61703554", "payload": {"text": "● reasoning..."}, "seq": 4}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "thinking.delta", "session_id": "61703554", "payload": {"text": ""}, "seq": 5}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "message.delta", "session_id": "61703554", "payload": {"text": "ok"}, "seq": 6}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "thinking.delta", "session_id": "61703554", "payload": {"text": ""}, "seq": 7}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "reasoning.available", "session_id": "61703554", "payload": {"text": "ok"}, "seq": 8}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "message.complete", "session_id": "61703554", "payload": {"text": "ok", "usage": {"model": "gpt-6.1-sol", "input": 21383, "output": 5, "reasoning": 0, "prompt": 21383, "completion": 5, "total": 21388, "calls": 1, "context_used": 21383, "context_max": 500000, "context_percent": 4, "context_source": "provider_usage", "context_estimated": false, "compressions": 0, "avg_latency_s": 2.0, "avg_tps": 2.6, "active_subagents": 0}, "status": "complete", "persisted_turn": {"row_ids": [4453, 4454], "complete": true, "user_row_id": 4453, "final_assistant_row_id": 4454}}, "seq": 9}}
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "sessions.changed", "session_id": "", "payload": {}}}

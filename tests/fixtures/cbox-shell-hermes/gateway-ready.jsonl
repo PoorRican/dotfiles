@@ -1,0 +1,1 @@
+{"jsonrpc": "2.0", "method": "event", "params": {"type": "gateway.ready", "payload": {"skin": {}, "change_events": true, "replay_epoch": "11ca3dd5f1fe4fe9a325b6a3effcd257"}}}

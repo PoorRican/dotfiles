@@ -3,5 +3,6 @@
 {
   imports = [
     ../modules/hyprland-desktop.nix
+    ../modules/cbox-shell.nix
   ];
 }

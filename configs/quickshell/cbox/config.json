@@ -1,0 +1,23 @@
+{
+  "profiles": [
+    {
+      "id": "executive-assistant",
+      "label": "executive-assistant",
+      "cwd": "/home/swe",
+      "approvals": "auto",
+      "adapter": "hermes"
+    },
+    {
+      "id": "k-research-agent",
+      "label": "k-research-agent",
+      "cwd": "/home/swe",
+      "approvals": "auto",
+      "adapter": "hermes"
+    }
+  ],
+  "wikiDir": "/home/swe/wikis/project-kairos/project-kairos",
+  "vaultName": "project-kairos",
+  "hermesBin": "hermes",
+  "helixBin": "hx",
+  "hyprsunsetBin": "hyprsunset"
+}

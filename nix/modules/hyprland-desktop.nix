@@ -99,30 +99,8 @@ in
     homeDir = config.home.homeDirectory;
     hmBin = homeDir + "/.local/state/nix/profiles/home-manager/home-path/bin";
 
-    # Shared shape for the cbox desktop daemons. Each one owns a single long-lived
-    # process; the user manager respawns it on death. StartLimit* keeps a
-    # flapping applet from tight-looping on the GPU after a wedged reset; both
-    # StartLimit keys live in [Unit], not [Service] (systemd rejects them there
-    # with "Unknown key 'StartLimitIntervalSec' in section [Service]", leaving
-    # the daemons with no rate limit at all).
-    #
-    # The description is an argument rather than an `// { Unit.Description = }`
-    # override: `//` replaces the whole Unit attrset, which would drop PartOf
-    # and the StartLimit keys.
-    desktopService = description: exec: {
-      Unit = {
-        Description = description;
-        PartOf = [ "graphical-session.target" ];
-        StartLimitIntervalSec = 30;
-        StartLimitBurst = 5;
-      };
-      Service = {
-        ExecStart = exec;
-        Restart = "always";
-        RestartSec = 3;
-      };
-      Install.WantedBy = [ "default.target" ];
-    };
+    # Shared shape for the cbox desktop daemons: see ../lib/desktop-service.nix.
+    desktopService = import ../lib/desktop-service.nix;
   in {
     # Reapplies the cbox grave-key runtime binds (see bin/pk-wiki --watch-binds).
     # Targets graphical-session.target like before; started explicitly from the
@@ -172,7 +150,9 @@ in
 
     # Idle-time lock + DPMS. bin/hypr-idle resolves the live Wayland display
     # from the Hyprland process before exec'ing hypridle with
-    # ~/.config/hypr/hypridle.conf. The hyprlock binary it triggers is the
+    # ~/.config/hypr/hypridle.conf, or with the timer override the cbox shell's
+    # display settings write to $XDG_STATE_HOME/cbox-shell/hypridle.conf when
+    # that file has listener rules. The hyprlock binary it triggers is the
     # system (pacman) build, not the Nix one: the Nix-store build ABRTed on
     # EGL_EXT_platform_base on cbox in Aug 2026.
     hypr-idle =

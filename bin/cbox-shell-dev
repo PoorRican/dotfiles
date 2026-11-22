@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Fill configs/quickshell/cbox/generated/ in this checkout so the cbox Quickshell
+# shell can run straight from the worktree with live reload.
+#
+# generated/ holds what Nix renders for the shell: themes.json (the palette of
+# every configs/desktop-themes/*.nix and the default theme, `my.desktop.theme`)
+# and the compiled shaders (crt/shaders/*.frag -> .qsb).
+# It is gitignored. This script builds the same derivation the Home Manager
+# module installs (`my.cboxShell.package`) and copies its generated/ here, so
+# the dev shell and the deployed shell cannot drift apart. `generated/package`
+# is a GC root on that build.
+#
+# Re-run it after changing a theme palette or a shader. QML edits need no re-run:
+# Quickshell reloads on save. New files must be `git add -N`ed first, because
+# the flake only sees tracked files.
+#
+# Then, from any directory:
+#   quickshell -p <checkout>/configs/quickshell/cbox
+#   quickshell ipc -p <checkout>/configs/quickshell/cbox call panel toggle
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+shell_dir="${root}/configs/quickshell/cbox"
+attr="homeConfigurations.cbox.config.my.cboxShell.package"
+
+if [[ ! -f "${shell_dir}/shell.qml" ]]; then
+  echo "cbox-shell-dev: ${shell_dir}/shell.qml not found; run this from a dotfiles checkout" >&2
+  exit 1
+fi
+
+built="$(cd "${root}" && nix build --no-link --print-out-paths ".#${attr}")"
+
+rm -rf "${shell_dir}/generated"
+mkdir -p "${shell_dir}/generated"
+cp -rP "${built}/generated/." "${shell_dir}/generated/"
+chmod -R u+w "${shell_dir}/generated"
+nix-store --realise --add-root "${shell_dir}/generated/package" --indirect "${built}" >/dev/null
+
+echo "cbox-shell-dev: generated/ filled from ${built}"
+echo "run: quickshell -p ${shell_dir}"
+echo "ipc: quickshell ipc -p ${shell_dir} call panel toggle"

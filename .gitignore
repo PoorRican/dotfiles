@@ -18,5 +18,8 @@ __pycache__/
 # local source checkouts
 /misc/helix.vim/
 
+# cbox Quickshell shell: theme palettes and compiled shaders rendered by Nix (bin/cbox-shell-dev)
+/configs/quickshell/cbox/generated/
+
 # secrets
 OPENCODE_API_KEY

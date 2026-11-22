@@ -1,0 +1,3 @@
+{"jsonrpc": "2.0", "id": 9, "error": {"code": 4001, "message": "session not found"}}
+{"jsonrpc": "2.0", "id": 10, "error": {"code": -32601, "message": "unknown method: no.such.method — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"}}
+{"jsonrpc": "2.0", "id": 11, "error": {"code": 4000, "message": "invalid params for session.list: bogus_param: Extra inputs are not permitted — the client and the Hermes backend are out of sync (different versions); run `hermes update` and restart both"}}
