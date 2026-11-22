@@ -8,6 +8,7 @@ entries() {
 Super+Space / Super+R        App launcher
 Super+Enter                  Terminal
 Super+B                      Browser
+Super+A                      Agent side panel (Hermes tabs, today's note); Esc closes, PIN reserves space
 Super+Shift+C / Super+Shift+Q Close focused window
 Super+M                      Exit Hyprland / shutdown helper fallback
 Super+E                      File manager
@@ -21,8 +22,10 @@ Super+F / Super+/            Toggle fullscreen
 Super+P                      Toggle pseudo tiling
 Super+J                      Toggle Dwindle split
 Super+G                      Toggle group
-Super+Tab                    Next grouped window
-Super+Shift+Tab              Previous grouped window
+Super+N                      Next grouped window
+Super+Shift+N                Previous grouped window
+Super+Tab (hold Super)       Window switcher: Tab steps forward, Shift+Tab back, release Super switches, Esc cancels
+Super+O                      Overview: workspaces as tiles, scratchpads, app rail; type to filter, Enter goes, 1-9 apps, drag moves, Esc closes
 Super+Shift+G                Move focused window into/out of group
 Super+Ctrl+G                 Lock active group
 Super+Ctrl+Shift+G           Lock all groups

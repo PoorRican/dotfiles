@@ -51,6 +51,12 @@ local clipMenu    = home .. "/.local/bin/hypr-clipboard-menu"
 local proseSymbolMenu = home .. "/.local/bin/hypr-prose-symbol-picker"
 local symbolMenu  = home .. "/.local/bin/hypr-symbol-picker"
 local pkWiki      = home .. "/.local/bin/pk-wiki"
+-- cbox Quickshell side panel (nix/modules/cbox-shell.nix, configs/quickshell/cbox).
+-- The pacman quickshell binary talks to the running shell over its IPC socket.
+local panelIpc    = "/usr/bin/quickshell ipc -c cbox call panel"
+-- cbox window switcher and overview (configs/quickshell/cbox/switcher, overview).
+local switcherIpc = "/usr/bin/quickshell ipc -c cbox call switcher"
+local overviewIpc = "/usr/bin/quickshell ipc -c cbox call overview"
 
 -- The cbox desktop daemons are owned by systemd user services (see
 -- nix/modules/hyprland-desktop.nix), each with Restart=always so the still-alive
@@ -66,6 +72,7 @@ local desktopServices = {
 	"hypr-cliphist-text.service",
 	"hypr-cliphist-image.service",
 	"hypr-idle.service",
+	"hypr-cbox-shell.service",
 }
 
 local function syncSessionEnv()
@@ -396,6 +403,59 @@ hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + Space", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
+-- Agent side panel (Hermes tabs + today's note). Overlay by default; the panel
+-- has its own pin button to reserve space.
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd(panelIpc .. " toggle"))
+
+-- Window switcher: hold Super, Tab steps forward through the windows in most
+-- recently used order, Shift+Tab steps back, releasing Super switches to the
+-- highlighted window (configs/quickshell/cbox/switcher/Switcher.qml).
+--
+-- Super is part of these chords, so no surface ever sees their Tab; every step
+-- is this bind calling the shell. The release is the hard part. Hyprland's own
+-- release binds on a modifier key fire only when it was not used in a key
+-- combination, which Super+Tab always is, so none is bound. Instead the first
+-- step starts a short timer that asks the compositor whether Super is still
+-- down and calls `release` once it is not. That works whatever has the keyboard
+-- focus, so a quick flick that ends before the switcher's surface exists still
+-- switches; the surface also sees the release itself once it has the focus,
+-- and both go through the same idempotent `release`.
+--
+-- hl.timer handles have no cancel(); one timer is made here, kept disabled, and
+-- switched on with set_enabled(true) while a chord is held.
+local switcherWatching = false
+local function superDown()
+    return hl.is_key_down("Super_L") or hl.is_key_down("Super_R")
+end
+local switcherWatch -- declared first: the callback below refers to it
+switcherWatch = hl.timer(function()
+    if not switcherWatching or superDown() then
+        return
+    end
+    switcherWatching = false
+    switcherWatch:set_enabled(false)
+    hl.exec_cmd(switcherIpc .. " release")
+end, { timeout = 30, type = "repeat" })
+switcherWatch:set_enabled(false)
+local function switcherStep(direction)
+    hl.exec_cmd(switcherIpc .. " " .. direction)
+    if switcherWatching then
+        return
+    end
+    -- This bind fired with Super held. If the query says otherwise it cannot
+    -- see modifier keys: leave the release to the switcher's own key events.
+    if type(hl.is_key_down) ~= "function" or not superDown() then
+        return
+    end
+    switcherWatching = true
+    switcherWatch:set_enabled(true)
+end
+hl.bind(mainMod .. " + Tab",         function() switcherStep("next") end)
+hl.bind(mainMod .. " + SHIFT + Tab", function() switcherStep("prev") end)
+
+-- Overview: every workspace as a tile with its windows, scratchpads, app rail.
+hl.bind(mainMod .. " + O", hl.dsp.exec_cmd(overviewIpc .. " toggle"))
+
 -- Manual lock. hyprlock authenticates via /etc/pam.d/hyprlock (installed by
 -- bin/cbox-setup-hyprlock-pam). Never bind `dispatch dpms` directly: on
 -- Hyprland <= 0.55.3 the DPMS/monitor path crashed the compositor.
@@ -417,10 +477,11 @@ hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
 -- Groups are Hyprland's tabbed/stacked container primitive. They work inside
--- scrolling columns too, so a column can become a stable tab stack.
+-- scrolling columns too, so a column can become a stable tab stack. Super+Tab
+-- belongs to the window switcher (above), so the group cycling is on Super+N.
 hl.bind(mainMod .. " + G",              hl.dsp.group.toggle())
-hl.bind(mainMod .. " + Tab",            hl.dsp.group.next())
-hl.bind(mainMod .. " + SHIFT + Tab",    hl.dsp.group.prev())
+hl.bind(mainMod .. " + N",              hl.dsp.group.next())
+hl.bind(mainMod .. " + SHIFT + N",      hl.dsp.group.prev())
 hl.bind(mainMod .. " + SHIFT + G",      hl.dsp.group.move_window())
 hl.bind(mainMod .. " + CTRL + G",       hl.dsp.group.lock_active({ action = "toggle" }))
 hl.bind(mainMod .. " + CTRL + SHIFT + G", hl.dsp.group.lock({ action = "toggle" }))
@@ -550,6 +611,17 @@ hl.window_rule({
 --     no_anim = true,
 -- })
 -- overlayLayerRule:set_enabled(false)
+
+-- Every cbox shell surface (the bar, the drop-downs, the side panel, the window
+-- switcher, the overview, notifications, ...) draws its own stepped CRT open and
+-- close; Hyprland's layer fade would smear those hard steps. All their
+-- namespaces start with "cbox-". Hyprland matches the whole namespace
+-- (RE2 FullMatch), so the pattern must run to the end; one rule covers them.
+hl.layer_rule({
+    name  = "cbox-shell-no-anim",
+    match = { namespace = "^cbox-.*$" },
+    no_anim = true,
+})
 
 -- Hyprland-run windowrule
 hl.window_rule({
