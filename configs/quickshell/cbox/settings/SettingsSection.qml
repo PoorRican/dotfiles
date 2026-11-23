@@ -31,8 +31,9 @@ Item {
     // Index into `rows` of the marked row.
     property int cursor: 0
 
-    // The SettingRow children, in order.
-    readonly property var rows: Array.prototype.filter.call(column.children, child => child.isSettingRow === true)
+    // The SettingRow children, top to bottom. Sorted by position, because rows a
+    // Repeater makes are created after the static rows that follow it.
+    readonly property var rows: Array.prototype.filter.call(column.children, child => child.isSettingRow === true).sort((a, b) => a.y - b.y)
 
     implicitWidth: column.implicitWidth
     implicitHeight: column.implicitHeight

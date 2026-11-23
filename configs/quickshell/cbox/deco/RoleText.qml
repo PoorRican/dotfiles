@@ -37,7 +37,9 @@ Text {
     font.letterSpacing: root.spec.spacing * root.spec.size
     font.capitalization: root.spec.caps ? Font.AllUppercase : Font.MixedCase
     font.hintingPreference: root.spec.hinted ? Font.PreferFullHinting : Font.PreferNoHinting
-    renderType: root.spec.hinted ? Text.NativeRendering : Text.QtRendering
+    // Curve rendering for the unhinted faces: the distance-field renderer puts
+    // red and green LCD fringes on Poiret One's hairlines and the tracked capitals.
+    renderType: root.spec.hinted ? Text.NativeRendering : Text.CurveRendering
     textFormat: Text.PlainText
     lineHeightMode: root.spec.line > 0 ? Text.FixedHeight : Text.ProportionalHeight
     lineHeight: root.spec.line > 0 ? Math.round(root.spec.size * root.spec.line) : 1

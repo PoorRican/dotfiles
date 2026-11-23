@@ -3,6 +3,7 @@ import Quickshell
 import qs
 import qs.bar.items
 import qs.dropdown
+import qs.frames
 import qs.notifications
 import qs.overview
 import qs.panel
@@ -28,6 +29,10 @@ ShellRoot {
     Component.onCompleted: FocusBorder.start()
 
     Wallpaper {}
+
+    // Right after the wallpaper: layer surfaces stack in creation order, and the
+    // window decorations belong under every other shell surface of their layer.
+    Frames {}
 
     Panel {
         id: sidePanel

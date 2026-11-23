@@ -173,6 +173,9 @@ Singleton {
     readonly property real glassPopupAlpha: Math.min(1, Settings.glass + 0.02)
     readonly property color glassSheet: alpha(ink, glassAlpha)
     readonly property color glassPopup: alpha(ink, glassPopupAlpha)
+    // A sheet that covers the whole screen (the overview): denser, so small type
+    // over a blurred desktop stays clean.
+    readonly property color glassScrim: alpha(ink, Math.min(1, glassAlpha + 0.10))
     // The critical popup: the popup tint with an urgent wash.
     readonly property color glassCritical: Qt.tint(glassPopup, urg14)
 

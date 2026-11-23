@@ -33,7 +33,7 @@ Singleton {
     property string theme: Palettes.defaultTheme
 
     // Opacity of the glass tint, 0.65..1 (Theme.glassAlpha). 1 is opaque lacquer.
-    property real glass: 0.78
+    property real glass: 0.85
 
     // The CRT look (Theme.qml and crt/CrtSurface.qml say what each one does); off
     // by default since the Lacquer look, which moves with eased motion instead.
@@ -80,6 +80,13 @@ Singleton {
     // Desktop wallpaper (wallpaper/art.mjs): a design name, or "none" for no wallpaper layer at all.
     property string wallpaper: "circuit"
 
+    // Window decorations the shell draws over Hyprland's own border (frames/):
+    // corner accents on the selected window, the name plate on terminal windows,
+    // and cut corners. All three off: no overlay at all.
+    property bool frameAccents: true
+    property bool framePlates: true
+    property bool frameCuts: true
+
     // Validation of every key: kind bool | int | real | choice | list, min and max for
     // numbers (clamped), `choices` for a choice, any array (or null) for a list. Every key above needs a line here.
     readonly property var schema: ({
@@ -107,7 +114,10 @@ Singleton {
         notifySeen: { kind: "list" },
         overviewPins: { kind: "list" },
         scratchpads: { kind: "list" },
-        wallpaper: { kind: "choice", choices: () => WallpaperArt.CHOICES }
+        wallpaper: { kind: "choice", choices: () => WallpaperArt.CHOICES },
+        frameAccents: { kind: "bool" },
+        framePlates: { kind: "bool" },
+        frameCuts: { kind: "bool" }
     })
 
     // ---- file ----------------------------------------------------------------

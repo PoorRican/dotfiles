@@ -59,7 +59,7 @@ Item {
     readonly property color lineColor: {
         if (!root.enabled)
             return Theme.edge;
-        if (root.marked && !root.solid)
+        if (root.marked)
             return Theme.fg;
         if (root.solid)
             return root.down ? root.toneDown : (root.hot ? Theme.mix(root.tone, 0.78, Theme.fg) : root.tone);
