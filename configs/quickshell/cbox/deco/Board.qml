@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Shapes
 import qs
 
-// The Lacquer style board: every item of qs.deco in the current palette, laid out like the mockups'
-// components board (/var/tmp/cbox-deco/r2-lacquer/components-solid-gold.png) with the sheets and ornaments of r3.
+// The Lacquer style board: every item of qs.deco in the current palette, laid out like the approved mockup's
+// components board, with the sheets and ornaments of the later mockup round.
 // It is a plain Item (3440 x 1800) for checking the look; nothing in the shell loads it. Render it with a scratch
 // entry file in the shell's root that puts `Board {}` in a Window and calls `grabToImage` (deco/README.md).
 //
@@ -218,6 +218,12 @@ Item {
     Button { x: 530; y: 450; label: "Marked"; marked: true }
     Button { x: 660; y: 450; width: 22; height: 22; label: "x" }
     Button { x: 700; y: 450; width: 56; label: "\uf04b"; role: "icon" }
+    Button { x: 60; y: 520; label: "Dismiss"; kind: "ghost" }
+    Button { x: 190; y: 520; label: "Sessions"; kind: "ghost"; toggled: true }
+    Button { x: 330; y: 520; label: "Marked"; kind: "ghost"; marked: true }
+    Button { x: 460; y: 520; label: "Delete"; kind: "ghost"; danger: true }
+    Button { x: 590; y: 520; label: "Off"; kind: "ghost"; enabled: false }
+    Button { x: 700; y: 520; width: 28; label: "\uf00d"; role: "icon"; kind: "ghost"; flat: true }
 
     // ---- 02 toggle, slider, choice -----------------------------------------
     Rule { x: 900; y: 150; width: 720; num: "02"; title: "Toggle, slider, choice" }

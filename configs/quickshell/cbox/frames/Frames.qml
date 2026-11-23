@@ -4,8 +4,8 @@ import qs
 
 // The overlay that draws over the windows what Hyprland cannot draw (frames/frames.mjs says what and why): the corner accents of the
 // selected window, the name plate of terminal windows, and the cut corners of every window. One layer per screen, above the
-// windows and below every other surface of the shell; nothing is created while all three are off (Settings.frameAccents,
-// framePlates, frameCuts).
+// windows and below every other surface of the shell. While all three are off (Settings.frameAccents, framePlates, frameCuts)
+// nothing is read or drawn and each layer is a 1 x 1 surface, which is still mapped: it keeps its place under the bar.
 //
 //   FrameTracker.qml   where the windows are, from Hyprland's events; which of them are still moving
 //   FrameLayer.qml     the layer of one screen and what it draws
@@ -27,10 +27,11 @@ Scope {
     }
 
     Variants {
-        model: root.enabled ? Quickshell.screens : []
+        model: Quickshell.screens
 
         FrameLayer {
             tracker: frameTracker
+            active: root.enabled
         }
     }
 }

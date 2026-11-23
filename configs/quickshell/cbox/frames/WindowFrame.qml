@@ -50,11 +50,23 @@ Item {
         }
     }
 
+    // The last plate this window had. When the entry loses its plate the Loader drops the item, but the item's own bindings are
+    // evaluated once more first, and must not see null (a warning per binding, at every closed terminal).
+    property var keptPlate: null
+
+    function keepPlate(): void {
+        if (root.entry.plate !== null)
+            root.keptPlate = root.entry.plate;
+    }
+
+    onEntryChanged: root.keepPlate()
+    Component.onCompleted: root.keepPlate()
+
     Loader {
-        active: root.entry.plate !== null
+        active: root.entry.plate !== null && root.keptPlate !== null
 
         sourceComponent: NamePlate {
-            plate: root.entry.plate
+            plate: root.keptPlate
             boxWidth: root.box.w
             boxHeight: root.box.h
             selected: root.entry.selected

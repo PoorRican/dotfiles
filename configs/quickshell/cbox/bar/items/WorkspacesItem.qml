@@ -7,7 +7,7 @@ import qs.bar
 import qs.deco
 
 // Hyprland workspaces 1 to 10, always shown (persistent): ten numerals in a row,
-// 28 px cells 2 px apart. The tooltip is the label Waybar gave it. A click on a
+// 28 px cells 2 px apart. The tooltip names the workspace's purpose (`labels`). A click on a
 // cell switches to the workspace.
 //
 //   active    the focused workspace: a solid accent cell with the stair cut and a
@@ -18,8 +18,8 @@ import qs.deco
 //   empty     a muted numeral
 //   hover     a faint accent plate and an accent numeral
 //
-// Workspaces 1 and 4 use the scrolling layout (configs/hypr/hyprland.lua);
-// Waybar's labels do not say so for 4 ("d4 terminal") and this keeps them.
+// Workspaces 1 and 4 use the scrolling layout (configs/hypr/hyprland.lua); the
+// label of 4 ("d4 terminal") does not say so and is kept as it is.
 BarItem {
     id: root
 

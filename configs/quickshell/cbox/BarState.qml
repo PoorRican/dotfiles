@@ -138,9 +138,15 @@ Singleton {
 
     // ---- when it goes ------------------------------------------------------------------
 
+    // `revealed` is an input of `state`, and `docked` is derived from `state`: clearing it from the handler of the change that
+    // `state` is still announcing is a binding loop (a warning when a fullscreen window closes while the bar is drawn over it).
+    // One turn later the change is complete.
     onDockedChanged: {
         if (docked)
-            revealed = false;
+            Qt.callLater(() => {
+                if (root.docked)
+                    root.revealed = false;
+            });
     }
 
     onDropDownOpenChanged: {

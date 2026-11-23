@@ -19,14 +19,20 @@ PanelWindow {
 
     required property var modelData
     required property var tracker
+    // The overlay is on (Settings.frameAccents, framePlates or frameCuts). Off, the layer stays mapped as a 1 x 1 surface that
+    // draws nothing: surfaces of one layer stack in the order they were mapped, so a layer that was unmapped and mapped again
+    // (the three settings turned off and one on again) would lie over the bar and its drop-downs.
+    property bool active: true
 
     screen: win.modelData
     anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
+        top: win.active
+        bottom: win.active
+        left: win.active
+        right: win.active
     }
+    implicitWidth: win.active ? 0 : 1
+    implicitHeight: win.active ? 0 : 1
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     // An empty input region: every pointer event goes through.

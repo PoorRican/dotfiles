@@ -1,6 +1,6 @@
 # deco: the Lacquer look
 
-Everything a surface needs to look like Lacquer, an art-deco coded look on dark translucent glass. Import it with `import qs.deco`; the numbers it uses are in `Theme.qml` (tokens) under the same names the mockups use (`/var/tmp/cbox-deco/r3-lacquer/src/lib.py`, with `r2-lacquer/src/components.py` for the controls; where they disagree, r3 wins).
+Everything a surface needs to look like Lacquer, an art-deco coded look on dark translucent glass. Import it with `import qs.deco`; the numbers it uses are in `Theme.qml` (tokens), under the names the approved mockups gave them (the mockups' CSS variables). Where the mockup of the controls and the mockup of the sheets disagreed, the sheets won, and `Theme.qml` is the reference now.
 
 Restyling a surface means replacing its rectangles, borders and `RoleText { role: "code" }` defaults with the items below and the tokens in `Theme`. Draw nothing with `Rectangle { border }` except plain 1 px rules.
 
@@ -54,7 +54,7 @@ All in `qs.deco`. Positions and sizes are yours (`x y width height`); put surfac
 | `GlassSheet` | tint + sheen + frame + own soft shadow; content goes inside | `elevation` (1 bar, 2 panel/drop-down/switcher, 3 popup) `tint shadow` + all of CutShape's · `marginLeft/Top/Right/Bottom` (the shadow's room) |
 | `Shadow` | the soft shadow alone (inside GlassSheet) | `elevation cuts points` · `peak` |
 | `Card` | the 8 px cut card of the switcher | `selected hovered cut`; content inside |
-| `Button` | stair-cut button: normal, hover, pressed, disabled; quiet or primary | `label kind` ("quiet" "primary") `toggled danger marked size` ("compact" 28, "regular" 36, "large" 44) `role` · `clicked()` |
+| `Button` | stair-cut button: normal, hover, pressed, disabled; quiet, primary or ghost | `label kind` ("quiet": accent outline, "primary": solid, "ghost": edge line, secondary label, accent on hover) `toggled danger marked flat` (ghost only: no line until hovered) `size` ("compact" 28, "regular" 36, "large" 44) `role` · `clicked()` |
 | `Toggle` | 64×30 switch with a diamond knob | `checked` · `toggled(value)` |
 | `Slider` | track, accent bar, ticks and diamond thumb | `value from to stepSize ticks live` · `moved(value)` |
 | `Choice` | N-way segmented choice, chosen cell solid accent | `value options cellWidth` · `picked(value)` |
@@ -135,4 +135,4 @@ ShellRoot {
 }
 ```
 
-Run it with `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software quickshell -p <copy>/entry.qml`, a scratch `XDG_STATE_HOME` whose `cbox-shell/settings.json` holds `{"theme": "sourcerer"}` for the second palette, and a `FONTCONFIG_FILE` that adds the font directory (see Fonts). Offscreen the tint blends over the board's faux windows but nothing is blurred: judge translucency in the headless Hyprland rig (`/var/tmp/cbox-shell-rig/rig`, `RIG_FONTS` for the fonts), where the board renders through the real OpenGL scene graph and the curve renderer. In this wave the two renders matched except for text antialiasing.
+Run it with `QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software quickshell -p <copy>/entry.qml`, a scratch `XDG_STATE_HOME` whose `cbox-shell/settings.json` holds `{"theme": "sourcerer"}` for the second palette, and a `FONTCONFIG_FILE` that adds the font directory (see Fonts). Offscreen the tint blends over the board's faux windows but nothing is blurred: judge translucency in a headless Hyprland instance with the Lacquer block of `configs/hypr/hyprland.lua` loaded (the `cbox-quickshell-shell-preview` skill describes the test rig and how to give it the fonts), where the board renders through the real OpenGL scene graph and the curve renderer. The two renders matched except for text antialiasing.

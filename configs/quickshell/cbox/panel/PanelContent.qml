@@ -295,16 +295,22 @@ Item {
                     y: 4
                     spacing: 2
 
-                    GhostButton {
-                        glyph: "\uf08d"
+                    Button {
+                        kind: "ghost"
                         flat: true
+                        width: 28
+                        role: "icon"
+                        label: "\uf08d"
                         toggled: root.pinned
                         onClicked: root.pinToggled()
                     }
 
-                    GhostButton {
-                        glyph: "\uf00d"
+                    Button {
+                        kind: "ghost"
                         flat: true
+                        width: 28
+                        role: "icon"
+                        label: "\uf00d"
                         onClicked: root.closeRequested()
                     }
                 }

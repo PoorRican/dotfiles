@@ -14,8 +14,8 @@ import Quickshell
 //
 // Lacquer is an art-deco coded look on dark translucent glass. deco/README.md
 // is the grammar (what goes where); this file holds every number the grammar
-// names, with the same names the mockups use for them (the CSS variables of
-// /var/tmp/cbox-deco/r3-lacquer/src/lib.py): colour only from the eight palette
+// names, with the same names the approved mockups use for them (their CSS
+// variables): colour only from the eight palette
 // colours plus transparency and mixes of them, two cut sizes, one line system,
 // four type families, three glass elevations.
 Singleton {
@@ -101,9 +101,8 @@ Singleton {
     readonly property string fontText: "Jost"
     readonly property string fontMono: "JetBrainsMono Nerd Font"
 
-    // Pixel sizes; the shell is drawn on a pixel grid. `fontFamily` and `fontSize`
-    // are the mono 14 px of the pre-Lacquer look, which `RoleText`'s default
-    // role `code` still is.
+    // Sizes in px. `fontFamily` and `fontSize` are the mono 14 px that `RoleText`'s
+    // default role `code` is set in.
     readonly property string fontFamily: fontMono
     readonly property int fontSize: 14
     readonly property int pad: 8
@@ -116,7 +115,8 @@ Singleton {
     // fonts and Qt picks the named instance); letter spacing in em, added after
     // every glyph, the last one too; capitals; `line`, the line height as a
     // multiple of the size for text that wraps (0 = the font's own); `hinted`
-    // for text that sits on the pixel grid (code and icons); `stroke`, px added
+    // for text drawn with hinted glyphs so that its stems fall on whole pixels
+    // (code and icons); `stroke`, px added
     // to the stems of Poiret One, whose hairlines are too thin at display sizes.
     readonly property var roles: ({
         // Poiret One: two roles, nothing else is ever set in it.

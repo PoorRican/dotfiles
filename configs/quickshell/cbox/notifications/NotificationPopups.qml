@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import "../deco/geometry.mjs" as Geo
 import qs
 import qs.deco
+import qs.dropdown
 
 // The popups: a layer-shell window at the top right, under the bar, with the
 // popups stacked in it (NotificationCenter.slots; at most five at once, the rest
@@ -34,11 +35,22 @@ PanelWindow {
 
     readonly property var elevation: Theme.elevation(3)
     readonly property var reach: Geo.shadowReach(elevation.blur, elevation.dx, elevation.dy)
-    readonly property int topInset: BarState.shown ? barGap : edgeGap
+    readonly property int baseInset: BarState.shown ? barGap : edgeGap
 
-    // The tallest the stack has been since the window was mapped.
+    // A drop-down that reaches into the stack's column (the audio, settings, drawer and tray panels hang at the right) lives in the
+    // bar's window, which is on the Top layer while the bar is docked: below this Overlay window, so the stack would cover it. The
+    // stack steps down to below the open sheet instead, and back up when it closes. It moves with its own animation, the same
+    // length and easing as the sheet's roll: following the sheet's animated edge from here froze the stack at its first frame
+    // about half the time the audio panel (which animates all the time) was opened (measured on the rig).
+    readonly property var sheet: DropDowns.current !== "" ? DropDowns.drawn : null
+    readonly property bool sheetInTheWay: root.sheet !== null && Desktop.screen !== null
+        && root.sheet.sheetX + root.sheet.sheetWidth > Desktop.screen.width - edgeGap - popupWidth
+    readonly property int topInset: root.sheetInTheWay ? Math.max(root.baseInset, root.sheet.sheetY + root.sheet.sheetHeight - Theme.barHeight + barGap) : root.baseInset
+
+    // The tallest the stack has been since the window was mapped. It is worked out from where the stack is going (`topInset`), not
+    // from where it is on the way: a surface that is resized on every frame of the stack's move is a burden for the compositor.
     property int held: 0
-    readonly property int needed: Math.ceil(stack.y + stack.height + reach.bottom)
+    readonly property int needed: Math.ceil(root.topInset + stack.height + reach.bottom)
 
     onNeededChanged: {
         if (needed > held)
@@ -78,6 +90,13 @@ PanelWindow {
         y: root.topInset
         width: root.popupWidth
         spacing: 0
+
+        Behavior on y {
+            NumberAnimation {
+                duration: root.sheetInTheWay ? Theme.durSlow : Theme.durBase
+                easing.type: root.sheetInTheWay ? Theme.easeOut : Theme.easeInOut
+            }
+        }
 
         Repeater {
             model: ScriptModel {

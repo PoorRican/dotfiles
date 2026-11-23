@@ -261,7 +261,8 @@ Item {
                 text: "not today"
             }
 
-            GhostButton {
+            Button {
+                kind: "ghost"
                 label: "preview"
                 toggled: root.previewing
                 onClicked: root.togglePreview()

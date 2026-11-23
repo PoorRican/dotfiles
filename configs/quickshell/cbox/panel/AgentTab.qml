@@ -782,7 +782,8 @@ Item {
                 onClicked: root.session.start()
             }
 
-            GhostButton {
+            Button {
+                kind: "ghost"
                 label: "new"
                 enabled: !!root.session && root.agentState !== "connecting"
                 onClicked: {
@@ -791,14 +792,16 @@ Item {
                 }
             }
 
-            GhostButton {
+            Button {
+                kind: "ghost"
                 label: "sessions"
                 toggled: root.pickerKind === "sessions"
                 enabled: !!root.session
                 onClicked: root.togglePicker("sessions")
             }
 
-            GhostButton {
+            Button {
+                kind: "ghost"
                 label: "skills"
                 toggled: root.pickerKind === "skills"
                 enabled: !!root.session && root.canSend

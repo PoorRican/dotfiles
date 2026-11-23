@@ -9,8 +9,8 @@ import qs.media
 import qs.deco
 
 // What plays: a stair-cut box with the glyph of the player's state, and the artist,
-// a dot and the title, truncated to fit (Waybar's mpris module, as the mockup draws
-// it). Hidden while there is no player.
+// a dot and the title, truncated to fit (as the mockup draws it). Hidden while
+// there is no player.
 //
 //   left click      play/pause
 //   middle click    previous track
@@ -128,7 +128,8 @@ BarItem {
                 }
             }
 
-            // "Artist · Title", the title cut first.
+            // "Artist · Title" in at most maxTextWidth: the title is cut first, but the artist is cut too once it takes more than
+            // half of what is left of the room, so that a long artist cannot push the title out.
             Row {
                 id: titleRow
 
@@ -137,11 +138,15 @@ BarItem {
 
                 readonly property bool both: root.player !== null && root.player.trackTitle !== "" && root.player.trackArtist !== ""
 
+                readonly property real budget: root.maxTextWidth - (titleRow.both ? 32 : 0)
+
                 RoleText {
                     id: artist
 
                     anchors.verticalCenter: parent.verticalCenter
                     visible: titleRow.both
+                    width: Math.min(implicitWidth, Math.max(titleRow.budget - title.implicitWidth, titleRow.budget / 2))
+                    elide: Text.ElideRight
                     role: "value"
                     text: root.player !== null ? root.player.trackArtist : ""
                     color: Theme.fg2
@@ -158,8 +163,10 @@ BarItem {
                 }
 
                 RoleText {
+                    id: title
+
                     anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, Math.max(60, root.maxTextWidth - (titleRow.both ? artist.implicitWidth + 32 : 0)))
+                    width: Math.min(implicitWidth, Math.max(60, titleRow.budget - (titleRow.both ? artist.width : 0)))
                     elide: Text.ElideRight
                     role: "value"
                     text: root.player === null ? ""

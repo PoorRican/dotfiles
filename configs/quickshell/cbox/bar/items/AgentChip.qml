@@ -101,7 +101,13 @@ Item {
 
     signal clicked
 
-    implicitWidth: 13 + mark.implicitWidth + 11 + label.implicitWidth - label.tracking + 15
+    // The most the chip may be wide (the bar item that knows the room sets it). The name is cut with "…" to fit; under the room
+    // for a few letters it goes and the mark stays (the tooltip has the name).
+    property real maxWidth: 100000
+    readonly property real fullWidth: 13 + mark.implicitWidth + 11 + label.implicitWidth - label.tracking + 15
+    readonly property bool compact: root.maxWidth < 13 + mark.implicitWidth + 11 + 48 + 15
+
+    implicitWidth: root.compact ? 13 + mark.implicitWidth + 15 : Math.min(root.fullWidth, root.maxWidth)
     height: 30
 
     CutShape {
@@ -149,6 +155,9 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         role: "label"
         font.letterSpacing: 2
+        visible: !root.compact
+        width: Math.max(0, root.width - label.x - 15 + label.tracking)
+        elide: Text.ElideRight
         text: root.agentName
         color: root.hovered && !root.framed ? Theme.fg : root.nameColor
     }

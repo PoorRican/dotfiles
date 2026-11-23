@@ -8,6 +8,7 @@ import qs
 //   Button { label: "pin"; toggled: pinned }                      // lit up like primary while on
 //   Button { label: "delete"; danger: true }                      // urgent instead of accent
 //   Button { label: "\uf04b"; role: "icon" }                      // a Nerd Font glyph
+//   Button { label: "dismiss"; kind: "ghost" }                    // ghost: edge line, secondary label, accent on hover
 //
 // States (all of them fills and one line; no glow, no halo): hover lifts the fill,
 // pressed drops the label 1 px and lays a shade line along the top, disabled drops
@@ -22,11 +23,15 @@ Item {
     id: root
 
     property string label: ""
-    // "quiet" (outline) or "primary" (solid).
+    // "quiet" (accent outline), "primary" (solid) or "ghost": an edge-coloured line and a
+    // secondary label that turn accent on hover, for the controls that are always on screen
+    // and must not shout (the mockups' Dismiss).
     property string kind: "quiet"
     property bool toggled: false
     property bool danger: false
     property bool marked: false
+    // Ghost only: no line until hovered, toggled or marked (a bare icon button).
+    property bool flat: false
     property string size: "compact"
     // The type role of the label; "icon" for glyph labels.
     property string role: root.size === "large" ? "buttonLarge" : "button"
@@ -36,7 +41,9 @@ Item {
     // The pointer state. Bound to the mouse; a style board or a test sets them to show a state.
     property bool hot: root.enabled && mouse.containsMouse
     property bool down: root.enabled && mouse.pressed
-    readonly property bool solid: root.kind === "primary" || root.toggled
+    readonly property bool ghost: root.kind === "ghost"
+    // A toggled ghost button is only tinted; the others light up like primary.
+    readonly property bool solid: root.kind === "primary" || (root.toggled && !root.ghost)
     readonly property bool small: root.height < 28
 
     // Tone: accent, or urgent when `danger`.
@@ -51,18 +58,22 @@ Item {
             return root.down ? root.toneDown : (root.hot ? Theme.mix(root.tone, 0.78, Theme.fg) : root.tone);
         if (root.down)
             return root.danger ? Theme.alpha(Theme.urgent, 0.28) : Theme.acc28;
+        if (root.ghost && root.toggled)
+            return Theme.acc16;
         if (root.hot || root.marked)
-            return root.danger ? Theme.urg14 : Theme.acc16;
+            return root.danger ? Theme.urg14 : (root.ghost ? Theme.acc10 : Theme.acc16);
         return "transparent";
     }
 
     readonly property color lineColor: {
         if (!root.enabled)
-            return Theme.edge;
+            return root.ghost ? Theme.alpha(Theme.edge, 0.6) : Theme.edge;
         if (root.marked)
             return Theme.fg;
         if (root.solid)
             return root.down ? root.toneDown : (root.hot ? Theme.mix(root.tone, 0.78, Theme.fg) : root.tone);
+        if (root.ghost)
+            return root.toggled || root.hot || root.down ? root.tone : (root.flat ? "transparent" : Theme.edge);
         return root.tone;
     }
 
@@ -71,6 +82,8 @@ Item {
             return Theme.mutedT;
         if (root.solid)
             return root.down ? Theme.fg : Theme.bg;
+        if (root.ghost)
+            return root.toggled || root.hot || root.down ? root.toneText : (root.flat ? Theme.mutedT : Theme.fg2);
         return root.down ? Theme.fg : root.toneText;
     }
 
@@ -85,6 +98,14 @@ Item {
         fillColor: root.fillColor
         frame: "secondary"
         lineColor: root.lineColor
+
+        Behavior on lineColor {
+            enabled: root.ghost
+
+            ColorAnimation {
+                duration: Theme.durFast
+            }
+        }
     }
 
     // The shade along the top of a pressed button.

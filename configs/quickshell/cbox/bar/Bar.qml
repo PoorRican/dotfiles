@@ -58,6 +58,10 @@ PanelWindow {
     // The centre line of the screen, where the crown is.
     readonly property real cx: width / 2
 
+    // The most the items of the left row may take together: they stop short of the crown by the gap, the inlay's margins and the
+    // 80 px under which the inlay is not drawn (the items that can shrink, the agents' chips, are given what is left).
+    readonly property real leftRoom: root.cx - Theme.crown.outerHalf - Theme.crown.gap - 20 - 28 - 80 - 28
+
     // The drop-down the glass is drawn around (the open one, or the one closing),
     // and whether one is open.
     readonly property var drop: DropDowns.drawn

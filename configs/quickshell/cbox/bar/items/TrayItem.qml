@@ -8,8 +8,8 @@ import qs.bar
 import qs.dropdown
 import qs.deco
 
-// The system tray: one icon per StatusNotifierItem, as Waybar's tray showed them
-// (items that report themselves passive are hidden).
+// The system tray: one icon per StatusNotifierItem (items that report themselves
+// passive are hidden).
 //
 //   left click      activate the item (an item that only has a menu opens it)
 //   right click     the item's context menu, in the tray menu drop-down below

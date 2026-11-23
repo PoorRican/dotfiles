@@ -10,9 +10,8 @@ import qs
 //   RoleText { role: "label"; text: "model"; color: Theme.fg2 }
 //   RoleText { role: "display"; text: "21:42" }
 //
-// The default role is `code`, the 14 px JetBrainsMono Nerd Font of the shell
-// before Lacquer, which is what PixelText was: a surface that has not been
-// restyled yet keeps its metrics. A restyled surface names every role.
+// The default role is `code`, the 14 px JetBrainsMono Nerd Font. Name the role of
+// every text all the same.
 //
 // Tracked capitals add their spacing after the last glyph too, so a centred
 // label sits `tracking / 2` left of centre; `inkWidth` is the width without it.
