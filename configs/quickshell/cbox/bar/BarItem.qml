@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import qs
 import qs.dropdown
-import qs.panel
+import qs.deco
 
 // The base of every bar item: a strip-high cell with padding, hover, click
 // handling, a tooltip and an optional drop-down. An item is one file in
@@ -119,7 +119,7 @@ Item {
         anchors.centerIn: parent
         spacing: Theme.pad / 2
 
-        PixelText {
+        RoleText {
             visible: root.text !== ""
             text: root.text
             color: root.tone

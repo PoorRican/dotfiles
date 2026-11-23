@@ -7,6 +7,8 @@ import qs.notifications
 import qs.overview
 import qs.panel
 import qs.switcher
+import qs.wallpaper
+import qs.windows
 
 // cbox desktop shell: the top bar with its drop-down panels, and the left side
 // panel. `quickshell -c cbox`; see nix/modules/cbox-shell.nix and bin/cbox-shell-dev.
@@ -17,10 +19,16 @@ import qs.switcher
 //   panel/                     the side panel (agents, notes)
 //   media/, notifications/     now playing; the notification daemon, popups and drawer
 //   windows/, switcher/, overview/   the window model; Super+Tab; workspaces, app rail, scratchpads
+//   wallpaper/                 the desktop background, drawn from the palette
 //
 // IPC targets (`quickshell ipc -c cbox call <target> <function>`): panel, bar,
 // dropdown.
 ShellRoot {
+    // The selected window's border gradient turns toward the clock (windows/FocusBorder.qml).
+    Component.onCompleted: FocusBorder.start()
+
+    Wallpaper {}
+
     Panel {
         id: sidePanel
 

@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // One workspace, or one scratchpad: a label above a rectangle that stands for
@@ -89,7 +89,7 @@ Item {
         width: root.width
         height: root.labelHeight
 
-        PixelText {
+        RoleText {
             id: title
 
             anchors.verticalCenter: parent.verticalCenter
@@ -97,7 +97,7 @@ Item {
             color: root.current ? Theme.accent : root.hot ? Theme.accent : root.kind === "scratchpad" ? Theme.accentDim : Theme.fg
         }
 
-        PixelText {
+        RoleText {
             anchors.left: title.right
             anchors.leftMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -107,7 +107,7 @@ Item {
         }
 
         // Forget an empty scratchpad.
-        PixelText {
+        RoleText {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.kind === "scratchpad" && root.empty && root.label !== "magic"

@@ -42,6 +42,18 @@ let
     inherit themes;
   });
 
+  # The three families of the Lacquer look that the pacman Quickshell cannot
+  # find on its own (JetBrainsMono Nerd Font comes from hyprland-desktop.nix):
+  # Poiret One (clock and display numerals), Josefin Sans (tracked capitals) and
+  # Jost (reading text and values). google-fonts installs only the named
+  # families, as the variable fonts of the upstream repository; Qt reads their
+  # named instances through fontconfig (deco/README.md lists the weights used).
+  # `fonts.fontconfig.enable` puts the Home Manager profile's share/fonts on
+  # the fontconfig path of every program started from the session.
+  shellFonts = pkgs.google-fonts.override {
+    fonts = [ "Poiret One" "Josefin Sans" "Jost" ];
+  };
+
   shellDir = pkgs.runCommand "cbox-quickshell" {
     # qsb: Qt 6 ShaderEffect needs shaders pre-compiled to .qsb, and the host has no qsb.
     nativeBuildInputs = [ pkgs.qt6.qtshadertools ];
@@ -70,6 +82,12 @@ in
     description = "Complete runnable cbox Quickshell directory: sources plus generated/ (theme palettes, compiled shaders).";
   };
 
+  options.my.cboxShell.fonts = lib.mkOption {
+    type = lib.types.package;
+    readOnly = true;
+    description = "Poiret One, Josefin Sans and Jost, the families the shell's type roles (deco/README.md) name; installed into the profile so fontconfig finds them.";
+  };
+
   config = {
     assertions = [{
       assertion = themes ? ${defaultTheme};
@@ -77,6 +95,10 @@ in
     }];
 
     my.cboxShell.package = shellDir;
+    my.cboxShell.fonts = shellFonts;
+
+    fonts.fontconfig.enable = true;
+    home.packages = [ cfg.fonts ];
 
     xdg.configFile."quickshell/cbox".source = cfg.package;
 

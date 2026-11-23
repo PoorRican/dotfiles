@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 
 // The context menu of one system tray item, drawn in the shell's own look
 // instead of a platform menu. `trayItem` is a SystemTrayItem; its dbusmenu is
@@ -188,7 +188,7 @@ FocusScope {
             color: backMouse.containsMouse ? Theme.bgAlt : "transparent"
         }
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
             anchors.leftMargin: Theme.pad
@@ -250,7 +250,7 @@ FocusScope {
             }
 
             // Check box / radio button marker.
-            PixelText {
+            RoleText {
                 id: mark
 
                 visible: !row.entry.isSeparator && row.entry.buttonType !== QsMenuButtonType.None
@@ -275,7 +275,7 @@ FocusScope {
                 sourceSize.height: 16
             }
 
-            PixelText {
+            RoleText {
                 visible: !row.entry.isSeparator
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
@@ -287,7 +287,7 @@ FocusScope {
                 color: !row.entry.enabled ? Theme.muted : (row.isMarked ? Theme.accent : Theme.fg)
             }
 
-            PixelText {
+            RoleText {
                 id: arrow
 
                 visible: !row.entry.isSeparator && row.entry.hasChildren

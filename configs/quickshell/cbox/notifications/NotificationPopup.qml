@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Services.Notifications
 import qs
 import qs.crt
-import qs.panel
+import qs.deco
 
 // One popup, in the CRT surface: it warms up when it appears and ghosts out when
 // it goes. Dressed by urgency as the old dunst was: an accent frame for normal,
@@ -96,7 +96,7 @@ Item {
                     anchors.right: parent.right
                     spacing: Theme.pad / 2
 
-                    PixelText {
+                    RoleText {
                         width: parent.width - close.width - Theme.pad / 2
                         text: root.entry.summary
                         color: root.ink
@@ -106,7 +106,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    PixelText {
+                    RoleText {
                         visible: root.entry.body !== ""
                         width: parent.width
                         text: root.entry.body
@@ -143,7 +143,7 @@ Item {
                     }
                 }
 
-                PixelButton {
+                Button {
                     id: close
 
                     anchors.top: parent.top

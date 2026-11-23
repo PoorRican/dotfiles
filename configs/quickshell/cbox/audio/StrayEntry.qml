@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // A running stream that is not on the default device, with a button that moves it
 // there. Moving a stream does not change any default.
@@ -21,7 +21,7 @@ AudioEntry {
     onClicked: move()
     onActivated: move()
 
-    PixelButton {
+    Button {
         id: button
 
         anchors.right: parent.right
@@ -33,7 +33,7 @@ AudioEntry {
     }
 
     // The application forbids moving its stream; only it can change device.
-    PixelText {
+    RoleText {
         id: locked
 
         anchors.right: parent.right
@@ -43,7 +43,7 @@ AudioEntry {
         color: Theme.muted
     }
 
-    PixelText {
+    RoleText {
         anchors.left: parent.left
         anchors.right: root.movable ? button.left : locked.left
         anchors.rightMargin: Theme.pad

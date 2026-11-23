@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // What the overview shows, top to bottom: the filter line, workspaces 1 to 10
@@ -187,13 +187,13 @@ Item {
             width: root.gridWidth
             height: root.headerHeight
 
-            PixelText {
+            RoleText {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.st.filtering || root.st.typing ? "/ " + root.st.filter + "\u2588" : "OVERVIEW"
                 color: Theme.accent
             }
 
-            PixelText {
+            RoleText {
                 anchors.verticalCenter: parent.verticalCenter
                 x: 220
                 visible: root.st.filtering
@@ -201,7 +201,7 @@ Item {
                 color: root.st.selectable.length > 0 ? Theme.muted : Theme.urgent
             }
 
-            PixelText {
+            RoleText {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: "type: filter   arrows: select   Enter: go   1-9: apps   drag: move   Esc: close"
@@ -303,7 +303,7 @@ Item {
             width: root.gridWidth
             height: root.railHeight + root.labelHeight
 
-            PixelText {
+            RoleText {
                 text: "APPS"
                 color: Theme.accentDim
                 height: root.labelHeight
@@ -358,7 +358,7 @@ Item {
             size: 20
         }
 
-        PixelText {
+        RoleText {
             id: ghost
 
             anchors.left: ghostIcon.right

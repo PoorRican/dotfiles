@@ -2,9 +2,10 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
+import qs.deco
 
 // A permission request from the agent, drawn above the composer: title, detail
-// and one button per choice. The deny choice is red (PixelButton `danger`).
+// and one button per choice. The deny choice is red (Button `danger`).
 //
 // `request` is { id, title, detail, choices: [{ id, label, kind }] } or null;
 // `queued` counts the requests waiting behind it. The card answers with
@@ -124,7 +125,7 @@ FocusScope {
             height: titleText.implicitHeight + Theme.pad
             color: Theme.bgAlt
 
-            PixelText {
+            RoleText {
                 id: titleText
                 x: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
@@ -132,7 +133,7 @@ FocusScope {
                 text: "APPROVAL"
             }
 
-            PixelText {
+            RoleText {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
@@ -154,7 +155,7 @@ FocusScope {
                 width: parent.width - 2 * Theme.pad
                 spacing: Theme.pad
 
-                PixelText {
+                RoleText {
                     width: body.width
                     wrapMode: Text.Wrap
                     maximumLineCount: 3
@@ -173,7 +174,7 @@ FocusScope {
                     contentHeight: detailText.implicitHeight
                     boundsBehavior: Flickable.StopAtBounds
 
-                    PixelText {
+                    RoleText {
                         id: detailText
                         width: detailFlick.width - Theme.pad
                         wrapMode: Text.Wrap
@@ -199,7 +200,7 @@ FocusScope {
                     Repeater {
                         model: root.choices
 
-                        delegate: PixelButton {
+                        delegate: Button {
                             id: choiceButton
 
                             required property var modelData
@@ -213,7 +214,7 @@ FocusScope {
                     }
                 }
 
-                PixelText {
+                RoleText {
                     width: body.width
                     wrapMode: Text.Wrap
                     color: Theme.muted

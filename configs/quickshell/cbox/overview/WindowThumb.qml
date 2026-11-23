@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // A window drawn inside a tile, at its place and size on the workspace: its
@@ -81,7 +81,7 @@ Item {
         color: Theme.bg
         opacity: 0.85
 
-        PixelText {
+        RoleText {
             id: label
 
             anchors.fill: parent

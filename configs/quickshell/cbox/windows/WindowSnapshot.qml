@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // What a window looks like: a snapshot taken when the view opens, or, until one
@@ -140,7 +140,7 @@ Item {
             size: Math.min(root.iconSize, Math.max(12, root.height - 2 * Theme.pad))
         }
 
-        PixelText {
+        RoleText {
             visible: root.showTitle && root.height > root.iconSize + 3 * Theme.fontSize
             width: parent.width
             text: root.win.title !== "" ? root.win.title : root.win.app.name

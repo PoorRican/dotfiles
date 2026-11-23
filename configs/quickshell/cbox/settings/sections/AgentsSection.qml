@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import qs
 import qs.agent
-import qs.panel
+import qs.deco
 import qs.settings
 
 // Which agent profiles have a tab in the side panel, and for each its label,
@@ -156,13 +156,13 @@ SettingsSection {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.pad
 
-                PixelText {
+                RoleText {
                     visible: row.on
                     text: row.found ? root.stateOf(row.modelData.id) : "not found on this machine"
                     color: !row.found || root.stateOf(row.modelData.id) === "error" ? Theme.urgent : Theme.muted
                 }
 
-                PixelText {
+                RoleText {
                     text: row.on ? "on" : "off"
                     color: row.on ? Theme.accent : Theme.muted
                 }
@@ -174,7 +174,7 @@ SettingsSection {
                     border.width: Theme.border
                     border.color: row.on ? Theme.accent : Theme.edge
 
-                    PixelText {
+                    RoleText {
                         anchors.centerIn: parent
                         visible: row.on
                         text: "x"
@@ -247,13 +247,13 @@ SettingsSection {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Theme.pad / 2
 
-                PixelButton {
+                Button {
                     label: "auto"
                     toggled: row.modelData.profile !== undefined && row.modelData.profile.approvals === "auto"
                     onClicked: root.edit(row.modelData.id, { approvals: "auto" })
                 }
 
-                PixelButton {
+                Button {
                     label: "ask"
                     toggled: row.modelData.profile !== undefined && row.modelData.profile.approvals === "ask"
                     onClicked: root.edit(row.modelData.id, { approvals: "ask" })
@@ -272,7 +272,7 @@ SettingsSection {
         onActivated: Agents.refreshAvailable()
         onClicked: Agents.refreshAvailable()
 
-        PixelButton {
+        Button {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: "rescan"
@@ -285,7 +285,7 @@ SettingsSection {
         onActivated: root.useDefault()
         onClicked: root.useDefault()
 
-        PixelButton {
+        Button {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: "restore"

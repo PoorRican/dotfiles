@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 
 // The history drawer, the content of the notifications drop-down: what came in,
 // grouped by application (the group with the newest notification first), newest
@@ -170,7 +170,7 @@ FocusScope {
         height: Theme.fontSize + 2 * Theme.pad
         color: Theme.bgAlt
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
             anchors.leftMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -184,13 +184,13 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.pad / 2
 
-            PixelButton {
+            Button {
                 label: NotificationCenter.dnd ? "dnd on" : "dnd off"
                 toggled: NotificationCenter.dnd
                 onClicked: NotificationCenter.toggleDnd()
             }
 
-            PixelButton {
+            Button {
                 label: "clear all"
                 enabled: root.flat.length > 0
                 onClicked: NotificationCenter.clearAll()
@@ -217,7 +217,7 @@ FocusScope {
         height: visible ? noticeText.implicitHeight + Theme.pad : 0
         color: "transparent"
 
-        PixelText {
+        RoleText {
             id: noticeText
 
             anchors.left: parent.left
@@ -231,7 +231,7 @@ FocusScope {
         }
     }
 
-    PixelText {
+    RoleText {
         id: empty
 
         visible: root.flat.length === 0
@@ -279,7 +279,7 @@ FocusScope {
                         height: Theme.fontSize + Theme.pad
                         color: Theme.bg
 
-                        PixelText {
+                        RoleText {
                             anchors.left: parent.left
                             anchors.leftMargin: Theme.pad
                             anchors.verticalCenter: parent.verticalCenter
@@ -287,7 +287,7 @@ FocusScope {
                             color: Theme.accentDim
                         }
 
-                        PixelButton {
+                        Button {
                             anchors.right: parent.right
                             anchors.rightMargin: Theme.pad
                             anchors.verticalCenter: parent.verticalCenter
@@ -351,7 +351,7 @@ FocusScope {
             color: Theme.edge
         }
 
-        PixelText {
+        RoleText {
             id: hints
 
             anchors.left: parent.left

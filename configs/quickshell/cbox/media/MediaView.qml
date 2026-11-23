@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Services.Mpris
 import qs
-import qs.panel
+import qs.deco
 
 // The media drop-down's content: what plays, how far it is, the transport
 // buttons, and, when there is more than one player, the list to choose the one
@@ -142,7 +142,7 @@ FocusScope {
         width: parent.width - 2 * Theme.pad
         spacing: Theme.pad
 
-        PixelText {
+        RoleText {
             visible: root.player === null
             width: content.width
             horizontalAlignment: Text.AlignHCenter
@@ -168,7 +168,7 @@ FocusScope {
                 border.width: Theme.border
                 border.color: Theme.edge
 
-                PixelText {
+                RoleText {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
                     text: "\uf001"
@@ -207,7 +207,7 @@ FocusScope {
                 width: head.width - x
                 spacing: 2
 
-                PixelText {
+                RoleText {
                     width: info.width
                     elide: Text.ElideRight
                     text: root.title !== "" ? root.title : "(no title)"
@@ -215,14 +215,14 @@ FocusScope {
                     font.bold: true
                 }
 
-                PixelText {
+                RoleText {
                     visible: root.artist !== ""
                     width: info.width
                     elide: Text.ElideRight
                     text: root.artist
                 }
 
-                PixelText {
+                RoleText {
                     visible: root.album !== ""
                     width: info.width
                     elide: Text.ElideRight
@@ -230,7 +230,7 @@ FocusScope {
                     color: Theme.muted
                 }
 
-                PixelText {
+                RoleText {
                     width: info.width
                     elide: Text.ElideRight
                     text: root.player !== null ? root.player.identity + " · " + MediaPlayers.stateOf(root.player) : ""
@@ -245,7 +245,7 @@ FocusScope {
             width: content.width
             height: Theme.fontSize + 4
 
-            PixelText {
+            RoleText {
                 id: elapsed
 
                 anchors.left: parent.left
@@ -269,7 +269,7 @@ FocusScope {
                 }
             }
 
-            PixelText {
+            RoleText {
                 id: total
 
                 anchors.right: parent.right
@@ -290,24 +290,27 @@ FocusScope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: Theme.pad
 
-                PixelButton {
+                Button {
                     id: previous
 
                     width: 56
+                    role: "icon"
                     label: MediaPlayers.glyphPrevious
                     enabled: root.player !== null && root.player.canGoPrevious
                     onClicked: MediaPlayers.previous()
                 }
 
-                PixelButton {
+                Button {
                     width: 56
+                    role: "icon"
                     label: root.player !== null && root.player.playbackState === MprisPlaybackState.Playing ? MediaPlayers.glyphPause : MediaPlayers.glyphPlay
                     enabled: root.player !== null && root.player.canTogglePlaying
                     onClicked: MediaPlayers.toggle()
                 }
 
-                PixelButton {
+                Button {
                     width: 56
+                    role: "icon"
                     label: MediaPlayers.glyphNext
                     enabled: root.player !== null && root.player.canGoNext
                     onClicked: MediaPlayers.next()
@@ -328,14 +331,14 @@ FocusScope {
             width: content.width
             height: auto.implicitHeight
 
-            PixelText {
+            RoleText {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "players"
                 color: Theme.muted
             }
 
-            PixelButton {
+            Button {
                 id: auto
 
                 anchors.right: parent.right
@@ -368,7 +371,7 @@ FocusScope {
                         color: entry.current ? Theme.accent : (rowMouse.containsMouse ? Theme.bgAlt : "transparent")
                     }
 
-                    PixelText {
+                    RoleText {
                         id: mark
 
                         x: Theme.pad / 2
@@ -378,7 +381,7 @@ FocusScope {
                         color: entry.tone
                     }
 
-                    PixelText {
+                    RoleText {
                         id: name
 
                         anchors.left: mark.right
@@ -390,7 +393,7 @@ FocusScope {
                         color: entry.tone
                     }
 
-                    PixelText {
+                    RoleText {
                         anchors.left: name.right
                         anchors.leftMargin: Theme.pad
                         anchors.right: parent.right
@@ -414,7 +417,7 @@ FocusScope {
         }
 
         // ---- keys ------------------------------------------------------------------
-        PixelText {
+        RoleText {
             visible: root.player !== null
             width: content.width
             text: "space play  ←/→ track  shift+←/→ seek" + (root.several ? "\n↑/↓ player  a auto" : "")

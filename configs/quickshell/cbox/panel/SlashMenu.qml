@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
+import qs.deco
 
 // Completion list for the composer, drawn over the transcript just above it. It
 // never takes focus: the composer keeps the keyboard and drives the selection
@@ -58,7 +59,7 @@ Rectangle {
             height: 2 * entry.vpad + nameText.implicitHeight + descText.implicitHeight
             color: ListView.isCurrentItem ? Theme.bgAlt : "transparent"
 
-            PixelText {
+            RoleText {
                 id: nameText
                 x: Theme.pad
                 y: entry.vpad
@@ -68,7 +69,7 @@ Rectangle {
                 text: entry.modelData.label || ""
             }
 
-            // Inverse-video tag, like a toggled PixelButton.
+            // Inverse-video tag, like a toggled pre-Lacquer button.
             Rectangle {
                 id: tag
 
@@ -80,7 +81,7 @@ Rectangle {
                 height: tagText.implicitHeight
                 color: Theme.accentDim
 
-                PixelText {
+                RoleText {
                     id: tagText
                     anchors.centerIn: parent
                     color: Theme.bg
@@ -88,7 +89,7 @@ Rectangle {
                 }
             }
 
-            PixelText {
+            RoleText {
                 id: descText
                 x: Theme.pad
                 anchors.top: nameText.bottom

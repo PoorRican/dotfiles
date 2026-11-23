@@ -6,7 +6,7 @@ import qs
 import qs.bar
 import qs.dropdown
 import qs.media
-import qs.panel
+import qs.deco
 
 // What plays, as Waybar's mpris module showed it: a glyph for the state and
 // "title · artist", truncated to fit. The accent colour while it plays, normal
@@ -108,12 +108,12 @@ BarItem {
                 anchors.centerIn: parent
                 spacing: Theme.pad
 
-                PixelText {
+                RoleText {
                     text: MediaPlayers.glyphOf(root.player)
                     color: labelCell.tone
                 }
 
-                PixelText {
+                RoleText {
                     width: Math.min(implicitWidth, root.maxTextWidth)
                     elide: Text.ElideRight
                     text: MediaPlayers.summary(root.player)
@@ -156,7 +156,7 @@ BarItem {
                 color: dropDown.opened ? Theme.accent : (caretMouse.containsMouse ? Theme.bgAlt : "transparent")
             }
 
-            PixelText {
+            RoleText {
                 id: caret
 
                 anchors.centerIn: parent

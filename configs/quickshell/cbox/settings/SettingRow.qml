@@ -1,10 +1,12 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // One line of a settings section: the label on the left and a control on the
 // right (ToggleRow, ChoiceRow, SliderRow, StepperRow derive from this and fill
-// the control area). The row under the keyboard cursor of its section is marked.
+// the control area). The row under the keyboard cursor of its section is marked:
+// a faint accent fill with a stair cut and a 2 px accent bar on its left, the
+// look's one "selected row" idiom.
 //
 // A section's keyboard handling calls `adjusted(direction)` for Left/Right and
 // `activated()` for Enter/Space on the marked row; a derived row answers them.
@@ -29,6 +31,9 @@ Item {
     readonly property bool marked: section !== null && section.active && section.rows[section.cursor] === root
     readonly property bool hovered: mouse.containsMouse
 
+    // The width the label needs, for a row whose control is wide.
+    readonly property real labelWidth: labelText.implicitWidth
+
     // Left (-1) or right (+1) key on the marked row.
     signal adjusted(int direction)
     // Enter or Space on the marked row.
@@ -36,14 +41,23 @@ Item {
     // A click on the row that no control took.
     signal clicked
 
-    implicitWidth: 380
-    implicitHeight: Theme.fontSize + 2 * Theme.pad + 2
+    implicitWidth: 440
+    implicitHeight: 40
+
+    CutShape {
+        anchors.fill: parent
+        visible: root.marked
+        stair: true
+        fillColor: Theme.acc16
+    }
 
     Rectangle {
-        anchors.fill: parent
-        color: root.marked ? Theme.bgAlt : "transparent"
-        border.width: root.marked ? Theme.border : 0
-        border.color: Theme.accentDim
+        visible: root.marked
+        x: 0
+        y: 6
+        width: 2
+        height: root.height - 12
+        color: Theme.accent
     }
 
     // Below the control, so a control with its own MouseArea gets the click.
@@ -58,21 +72,24 @@ Item {
         onClicked: root.clicked()
     }
 
-    PixelText {
+    RoleText {
+        id: labelText
+
         anchors.left: parent.left
-        anchors.leftMargin: Theme.pad
+        anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
+        role: "value"
         text: root.label
-        color: root.marked ? Theme.accent : Theme.fg
+        color: root.marked ? Theme.fg : Theme.fg2
     }
 
     Item {
         id: holder
 
         anchors.right: parent.right
-        anchors.rightMargin: Theme.pad
+        anchors.rightMargin: 12
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: parent.width - 150
+        width: Math.max(0, parent.width - 170)
     }
 }

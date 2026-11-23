@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.settings
 
 // A settings row for one application's stream: the application, the device the
@@ -34,7 +34,7 @@ SettingRow {
         anchors.rightMargin: Theme.pad
 
         // Line 1: who, and where the stream is.
-        PixelText {
+        RoleText {
             id: where
 
             anchors.right: parent.right
@@ -46,7 +46,7 @@ SettingRow {
             elide: Text.ElideMiddle
         }
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
             anchors.right: where.left
             anchors.rightMargin: Theme.pad
@@ -72,7 +72,7 @@ SettingRow {
             }
         }
 
-        PixelText {
+        RoleText {
             id: percent
 
             anchors.left: slider.right
@@ -89,7 +89,7 @@ SettingRow {
             anchors.verticalCenter: slider.verticalCenter
             spacing: Theme.pad
 
-            PixelText {
+            RoleText {
                 text: root.muted ? "muted" : "mute"
                 color: root.muted ? Theme.urgent : Theme.muted
             }
@@ -101,7 +101,7 @@ SettingRow {
                 border.width: Theme.border
                 border.color: root.muted ? Theme.urgent : Theme.edge
 
-                PixelText {
+                RoleText {
                     anchors.centerIn: parent
                     visible: root.muted
                     text: "x"

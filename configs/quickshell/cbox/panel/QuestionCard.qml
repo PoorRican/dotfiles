@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
+import qs.deco
 
 // Questions the agent asks the user, drawn above the composer.
 //
@@ -288,7 +289,7 @@ FocusScope {
             height: titleText.implicitHeight + Theme.pad
             color: Theme.bgAlt
 
-            PixelText {
+            RoleText {
                 id: titleText
                 x: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
@@ -296,7 +297,7 @@ FocusScope {
                 text: "QUESTION"
             }
 
-            PixelText {
+            RoleText {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter
@@ -349,7 +350,7 @@ FocusScope {
                                 width: itemsColumn.width
                                 spacing: Math.round(Theme.pad / 2)
 
-                                PixelText {
+                                RoleText {
                                     width: block.width
                                     wrapMode: Text.Wrap
                                     text: (root.items.length > 1 ? (block.index + 1) + ". " : "") + block.modelData.text
@@ -363,7 +364,7 @@ FocusScope {
                                     Repeater {
                                         model: block.typed ? [] : block.modelData.choices
 
-                                        delegate: PixelButton {
+                                        delegate: Button {
                                             id: choiceButton
 
                                             required property string modelData
@@ -386,7 +387,7 @@ FocusScope {
                                     width: block.width
                                     height: Math.max(typedText.implicitHeight, editButton.visible ? editButton.height : 0)
 
-                                    PixelText {
+                                    RoleText {
                                         id: typedText
                                         anchors.left: parent.left
                                         anchors.right: editButton.visible ? editButton.left : parent.right
@@ -397,7 +398,7 @@ FocusScope {
                                             : "\u25b8 type the answer in the composer, Enter " + (root.oneShot ? "submits it" : "keeps it")
                                     }
 
-                                    PixelButton {
+                                    Button {
                                         id: editButton
                                         anchors.right: parent.right
                                         visible: block.answered
@@ -425,7 +426,7 @@ FocusScope {
                 Row {
                     spacing: Math.round(Theme.pad / 2)
 
-                    PixelButton {
+                    Button {
                         visible: !root.oneShot
                         label: "SUBMIT"
                         enabled: root.complete
@@ -433,14 +434,14 @@ FocusScope {
                         onClicked: root.submit()
                     }
 
-                    PixelButton {
+                    Button {
                         label: "DISMISS"
                         marked: root.cursorKey === root.keyOf("dismiss", -1, -1)
                         onClicked: root.dismissed()
                     }
                 }
 
-                PixelText {
+                RoleText {
                     width: body.width
                     wrapMode: Text.Wrap
                     color: Theme.muted

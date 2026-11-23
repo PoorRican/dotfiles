@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import qs
 import qs.crt
-import qs.panel
+import qs.deco
 
 // The tooltip of a bar item (BarItem makes one): a small popup beneath `owner`,
 // shown after the pointer rested on it for `delay` ms, in the CRT surface like
@@ -70,7 +70,7 @@ PopupWindow {
             border.color: Theme.accentDim
         }
 
-        PixelText {
+        RoleText {
             id: label
             anchors.centerIn: parent
             text: root.text !== "" ? root.text : root._shownText

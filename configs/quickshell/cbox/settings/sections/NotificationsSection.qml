@@ -1,7 +1,7 @@
 import QtQuick
 import qs
 import qs.notifications
-import qs.panel
+import qs.deco
 import qs.settings
 
 // Notifications: do-not-disturb, how long popups stay, and which applications
@@ -22,7 +22,7 @@ SettingsSection {
         label: app
         onActivated: NotificationCenter.setMuted(app, !isMuted)
 
-        PixelButton {
+        Button {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: appRow.isMuted ? "unmute" : "mute"

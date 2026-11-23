@@ -5,7 +5,7 @@ import qs
 import qs.audio
 import qs.bar
 import qs.dropdown
-import qs.panel
+import qs.deco
 
 // Shown only while an application holds a microphone or a video source open: the
 // microphone glyph and/or the camera glyph, in the urgent colour, with the
@@ -58,21 +58,21 @@ BarItem {
         height: Theme.fontSize + 4
         spacing: Theme.pad / 2
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             visible: Audio.micInUse
             text: "\uf130"
             color: root.tone
         }
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             visible: Audio.videoInUse
             text: "\uf03d"
             color: root.tone
         }
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.summary
             color: root.tone

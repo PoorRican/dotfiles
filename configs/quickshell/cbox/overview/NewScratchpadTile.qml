@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // The last tile of the scratchpad row. A click asks for a name; Enter creates the
@@ -38,7 +38,7 @@ Item {
         }
     }
 
-    PixelText {
+    RoleText {
         y: (root.labelHeight - implicitHeight) / 2
         text: "NEW SCRATCHPAD"
         color: root.hot || root.st.creating ? Theme.accent : Theme.accentDim
@@ -52,7 +52,7 @@ Item {
         border.width: Theme.border
         border.color: root.hot || root.st.creating ? Theme.accent : Theme.edge
 
-        PixelText {
+        RoleText {
             anchors.centerIn: parent
             visible: !root.st.creating
             text: "+ new scratchpad"
@@ -75,7 +75,7 @@ Item {
             spacing: Theme.pad / 2
             visible: root.st.creating
 
-            PixelText {
+            RoleText {
                 text: root.st.pendingMove !== "" ? "name for the new scratchpad (the window goes in):" : "name for the new scratchpad:"
                 color: Theme.fg
                 width: parent.width
@@ -127,7 +127,7 @@ Item {
                 }
             }
 
-            PixelText {
+            RoleText {
                 width: parent.width
                 text: root.refused ? "letters, digits . _ - only" : "Enter: create   Esc: cancel"
                 color: root.refused ? Theme.urgent : Theme.muted

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // What the switcher shows: a dimmed backdrop (a click on it cancels) and, in
@@ -56,14 +56,14 @@ Item {
                 width: viewport.width
                 height: Math.max(heading.implicitHeight, position.implicitHeight)
 
-                PixelText {
+                RoleText {
                     id: heading
 
                     text: "WINDOWS"
                     color: Theme.accent
                 }
 
-                PixelText {
+                RoleText {
                     id: position
 
                     anchors.right: parent.right
@@ -109,7 +109,7 @@ Item {
                 }
             }
 
-            PixelText {
+            RoleText {
                 width: viewport.width
                 text: root.current !== null
                     ? (root.current.title !== "" ? root.current.title : root.current.app.name) + "  \u00b7  " + root.current.app.name
@@ -119,7 +119,7 @@ Item {
                 elide: Text.ElideRight
             }
 
-            PixelText {
+            RoleText {
                 width: viewport.width
                 text: root.switcher.hold
                     ? "Tab / Shift+Tab step   release Super: switch   Esc: cancel"

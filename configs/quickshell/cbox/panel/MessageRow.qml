@@ -1,5 +1,6 @@
 import QtQuick
 import qs
+import qs.deco
 
 // One transcript row. `kind` picks the look:
 //   user     accent bar, raised background
@@ -69,7 +70,7 @@ Item {
             width: box.width - row.inset - Theme.pad
             spacing: 2
 
-            PixelText {
+            RoleText {
                 visible: row.kind === "thought"
                 width: content.width
                 elide: Text.ElideRight
@@ -84,7 +85,7 @@ Item {
                 width: content.width
                 height: toolTitle.implicitHeight
 
-                PixelText {
+                RoleText {
                     id: toolTitle
                     anchors.left: parent.left
                     anchors.right: toolStatus.left
@@ -94,7 +95,7 @@ Item {
                     text: (row.expanded ? "\u25be " : "\u25b8 ") + (row.title !== "" ? row.title : "tool")
                 }
 
-                PixelText {
+                RoleText {
                     id: toolStatus
                     anchors.right: parent.right
                     color: row.statusColor

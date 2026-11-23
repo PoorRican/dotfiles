@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // One window in the switcher: its snapshot (or its icon, when the compositor
@@ -61,7 +61,7 @@ Item {
         }
 
         // Where the window is: a workspace number, or the scratchpad's name.
-        PixelText {
+        RoleText {
             id: place
 
             anchors.right: parent.right
@@ -70,7 +70,7 @@ Item {
             color: root.win.special ? Theme.accentDim : Theme.muted
         }
 
-        PixelText {
+        RoleText {
             id: label
 
             anchors.left: icon.right

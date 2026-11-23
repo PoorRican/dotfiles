@@ -5,7 +5,7 @@ import qs
 import qs.audio
 import qs.bar
 import qs.dropdown
-import qs.panel
+import qs.deco
 
 // The default output's volume and the default microphone's state in one item:
 //
@@ -63,13 +63,13 @@ BarItem {
         height: Theme.fontSize + 4
         spacing: Theme.pad
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.outputText
             color: !Audio.hasOutput || Audio.outputMuted ? root.dim : root.tone
         }
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
             text: root.micText
             color: root.micState === "muted" ? (root.active ? Theme.bg : Theme.urgent) : (root.micState === "none" ? root.dim : root.tone)

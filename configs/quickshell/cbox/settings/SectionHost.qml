@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // The settings drop-down's content: a title bar, a list of sections on the left
 // and the section on show on the right. The sections are the children of this
@@ -32,11 +32,11 @@ FocusScope {
     readonly property var pageList: Array.prototype.slice.call(pages.children)
     readonly property var currentPage: pageList[current] ?? null
 
-    readonly property int tabsWidth: 120
-    readonly property int pagesWidth: Math.max(380, ...pageList.map(page => page.implicitWidth))
+    readonly property int tabsWidth: 176
+    readonly property int pagesWidth: Math.max(440, ...pageList.map(page => page.implicitWidth))
     readonly property int bodyHeight: Math.max(tabsColumn.height, currentPage !== null ? currentPage.implicitHeight : 0)
 
-    implicitWidth: tabsWidth + Theme.border + pagesWidth + 2 * Theme.pad
+    implicitWidth: tabsWidth + 1 + pagesWidth + 2 * Theme.pad
     implicitHeight: header.height + Math.min(maxBodyHeight, bodyHeight) + Theme.pad
 
     function select(index: int): void {
@@ -90,36 +90,37 @@ FocusScope {
         }
     }
 
-    Rectangle {
+    Item {
         id: header
 
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        height: Theme.fontSize + 2 * Theme.pad
-        color: Theme.bgAlt
+        height: 48
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
+            anchors.leftMargin: 20
             anchors.verticalCenter: parent.verticalCenter
+            role: "heading"
             text: "settings"
-            color: Theme.accent
+            color: Theme.accT
         }
 
-        PixelText {
+        RoleText {
             anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
+            anchors.rightMargin: 20
             anchors.verticalCenter: parent.verticalCenter
+            role: "caption"
             text: "up/down row  left/right change  tab section"
-            color: Theme.muted
+            color: Theme.mutedT
         }
 
         Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            height: Theme.border
+            height: 1
             color: Theme.edge
         }
     }
@@ -129,7 +130,7 @@ FocusScope {
 
         anchors.left: parent.left
         anchors.top: header.bottom
-        anchors.topMargin: Theme.pad / 2
+        anchors.topMargin: 8
         width: root.tabsWidth
 
         Repeater {
@@ -144,19 +145,40 @@ FocusScope {
                 readonly property bool isCurrent: root.current === tab.index
 
                 width: root.tabsWidth
-                height: Theme.fontSize + 2 * Theme.pad
+                height: 44
 
-                Rectangle {
+                CutShape {
                     anchors.fill: parent
-                    color: tab.isCurrent ? Theme.accent : (tabMouse.containsMouse ? Theme.edge : "transparent")
+                    anchors.rightMargin: 8
+                    visible: tab.isCurrent || tabMouse.containsMouse
+                    stair: true
+                    fillColor: tab.isCurrent ? Theme.acc16 : Theme.acc10
                 }
 
-                PixelText {
+                RoleText {
                     anchors.left: parent.left
-                    anchors.leftMargin: Theme.pad
+                    anchors.leftMargin: 20
                     anchors.verticalCenter: parent.verticalCenter
+                    role: "tab"
                     text: tab.modelData.title
-                    color: tab.isCurrent ? Theme.bg : (tabMouse.containsMouse ? Theme.fg : Theme.muted)
+                    color: tab.isCurrent ? Theme.accT : (tabMouse.containsMouse ? Theme.fg : Theme.fg2)
+                }
+
+                // The selected-tab marker: a 2 px accent bar on the divider and a diamond on it.
+                Rectangle {
+                    visible: tab.isCurrent
+                    x: tab.width - 1
+                    y: 6
+                    width: 2
+                    height: tab.height - 12
+                    color: Theme.accent
+                }
+
+                DiamondMark {
+                    visible: tab.isCurrent
+                    x: tab.width - 3.5 + 0.5
+                    y: Math.round(tab.height / 2 - 3.5)
+                    size: 7
                 }
 
                 MouseArea {
@@ -175,7 +197,7 @@ FocusScope {
         anchors.left: tabsColumn.right
         anchors.top: header.bottom
         anchors.bottom: parent.bottom
-        width: Theme.border
+        width: 1
         color: Theme.edge
     }
 
@@ -183,11 +205,11 @@ FocusScope {
         id: scroller
 
         anchors.left: tabsColumn.right
-        anchors.leftMargin: Theme.border + Theme.pad
+        anchors.leftMargin: 1 + Theme.pad
         anchors.right: parent.right
         anchors.rightMargin: Theme.pad
         anchors.top: header.bottom
-        anchors.topMargin: Theme.pad / 2
+        anchors.topMargin: 8
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.pad / 2
         clip: true

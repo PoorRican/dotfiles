@@ -1,9 +1,10 @@
 import QtQuick
 import qs
+import qs.deco
 
-// A compact, clickable "label value v" box for the status area, drawn like
-// PixelButton: flat, hard border, inverse video while its picker is open. The
-// value is elided when the box is squeezed.
+// A compact, clickable "label value v" box for the status area, drawn like the
+// shell's pre-Lacquer buttons: flat, hard border, inverse video while its picker
+// is open. The value is elided when the box is squeezed.
 Item {
     id: root
 
@@ -26,7 +27,7 @@ Item {
         border.color: !root.enabled ? Theme.edge : (root.hot || root.toggled ? Theme.accent : Theme.edge)
     }
 
-    PixelText {
+    RoleText {
         id: labelText
         anchors.left: parent.left
         anchors.leftMargin: Theme.pad
@@ -35,7 +36,7 @@ Item {
         text: root.label
     }
 
-    PixelText {
+    RoleText {
         id: arrowText
         anchors.right: parent.right
         anchors.rightMargin: Theme.pad
@@ -44,7 +45,7 @@ Item {
         text: "\u25be"
     }
 
-    PixelText {
+    RoleText {
         id: valueText
         anchors.left: labelText.right
         anchors.leftMargin: Theme.pad

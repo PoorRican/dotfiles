@@ -1,7 +1,7 @@
 import QtQuick
 import qs
 import qs.display
-import qs.panel
+import qs.deco
 import qs.settings
 
 // The screen: the night light (hyprsunset) and the idle timers (lock, display off).
@@ -37,7 +37,7 @@ SettingsSection {
         implicitHeight: visible ? line.implicitHeight + Theme.pad : 0
         width: parent ? parent.width : implicitWidth
 
-        PixelText {
+        RoleText {
             id: line
 
             anchors.left: parent.left
@@ -59,7 +59,7 @@ SettingsSection {
         implicitHeight: Theme.fontSize + Theme.pad
         width: parent ? parent.width : implicitWidth
 
-        PixelText {
+        RoleText {
             id: caption
 
             anchors.left: parent.left
@@ -135,7 +135,7 @@ SettingsSection {
         onActivated: IdleTimers.apply()
         onClicked: IdleTimers.apply()
 
-        PixelButton {
+        Button {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: IdleTimers.busy ? "working" : "apply"
@@ -149,7 +149,7 @@ SettingsSection {
         onActivated: IdleTimers.usePackaged()
         onClicked: IdleTimers.usePackaged()
 
-        PixelText {
+        RoleText {
             anchors.right: restore.left
             anchors.rightMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -157,7 +157,7 @@ SettingsSection {
             color: Theme.muted
         }
 
-        PixelButton {
+        Button {
             id: restore
 
             anchors.right: parent.right

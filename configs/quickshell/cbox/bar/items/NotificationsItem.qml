@@ -3,7 +3,7 @@ import qs
 import qs.bar
 import qs.dropdown
 import qs.notifications
-import qs.panel
+import qs.deco
 
 // The notification bell: how many notifications are unread (nothing at zero), a
 // slashed bell while do-not-disturb is on, a red "!" when another daemon holds
@@ -25,7 +25,7 @@ BarItem {
 
     onRightClicked: NotificationCenter.toggleDnd()
 
-    PixelText {
+    RoleText {
         visible: root.blocked || root.unread > 0
         text: root.blocked ? "!" : String(root.unread)
         color: root.tone

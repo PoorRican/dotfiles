@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs
-import qs.panel
+import qs.deco
 
 // The popups: a layer-shell window at the top right, under the bar, with the
 // popups stacked in it (NotificationCenter.slots; at most five at once, the rest
@@ -70,7 +70,7 @@ PanelWindow {
             border.width: 1
             border.color: Theme.edge
 
-            PixelText {
+            RoleText {
                 id: waiting
 
                 anchors.centerIn: parent

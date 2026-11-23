@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // An integer between `min` and `max`, moved by `step` with the "-" and "+"
 // buttons or Left/Right. The owner answers `moved` (usually with Settings.set)
@@ -25,23 +25,28 @@ SettingRow {
     Row {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.pad / 2
+        spacing: 8
 
-        PixelButton {
+        Button {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32
             label: "-"
             enabled: root.value > root.min
             onClicked: root.nudge(-1)
         }
 
-        PixelText {
+        RoleText {
             anchors.verticalCenter: parent.verticalCenter
-            width: 7 * Theme.fontSize / 2 + Theme.pad
+            width: 76
             horizontalAlignment: Text.AlignHCenter
+            role: "value"
             text: root.value + (root.unit !== "" ? " " + root.unit : "")
             color: Theme.fg
         }
 
-        PixelButton {
+        Button {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 32
             label: "+"
             enabled: root.value < root.max
             onClicked: root.nudge(1)

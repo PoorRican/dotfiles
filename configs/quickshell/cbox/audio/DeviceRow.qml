@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.settings
 
 // A settings row for one output or input device: its description across the row,
@@ -47,7 +47,7 @@ SettingRow {
             border.width: Theme.border
             border.color: root.isDefault || root.marked ? Theme.accent : Theme.edge
 
-            PixelText {
+            RoleText {
                 anchors.centerIn: parent
                 visible: root.isDefault
                 text: "x"
@@ -55,7 +55,7 @@ SettingRow {
             }
         }
 
-        PixelText {
+        RoleText {
             id: tag
 
             anchors.right: parent.right
@@ -64,7 +64,7 @@ SettingRow {
             color: Theme.accent
         }
 
-        PixelText {
+        RoleText {
             anchors.left: box.right
             anchors.leftMargin: Theme.pad
             anchors.right: tag.left

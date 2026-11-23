@@ -22,6 +22,27 @@ SettingsSection {
         text: "Recolours this shell only. Hyprland, rofi, Ghostty and the other apps follow my.desktop.theme in the Nix configuration."
     }
 
+    ChoiceRow {
+        label: "wallpaper"
+        value: Settings.wallpaper
+        options: Settings.schema.wallpaper.choices().map(name => ({ value: name, label: name }))
+        onPicked: value => Settings.set("wallpaper", value)
+    }
+
+    SliderRow {
+        label: "glass opacity"
+        value: Settings.glass
+        min: 0.65
+        max: 1
+        step: 0.01
+        valueText: Math.round(100 * Settings.glass) + "%"
+        onMoved: value => Settings.set("glass", value)
+    }
+
+    SettingNote {
+        text: "How dark the glass is. Raise it if text is hard to read over a bright window."
+    }
+
     ToggleRow {
         label: "crt effect"
         value: Settings.crt

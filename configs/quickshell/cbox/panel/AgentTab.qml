@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import qs
+import qs.deco
 import qs.agent
 
 // One agent: transcript, composer, status area, session controls, and the
@@ -441,7 +442,7 @@ Item {
             Layout.fillWidth: true
             spacing: Theme.pad
 
-            PixelButton {
+            Button {
                 label: "NEW"
                 enabled: !!root.session && root.agentState !== "connecting"
                 onClicked: {
@@ -450,21 +451,21 @@ Item {
                 }
             }
 
-            PixelButton {
+            Button {
                 label: "SESSIONS"
                 toggled: root.pickerKind === "sessions"
                 enabled: !!root.session
                 onClicked: root.togglePicker("sessions")
             }
 
-            PixelButton {
+            Button {
                 label: "SKILLS"
                 toggled: root.pickerKind === "skills"
                 enabled: !!root.session && root.canSend
                 onClicked: root.togglePicker("skills")
             }
 
-            PixelText {
+            RoleText {
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
                 elide: Text.ElideRight
@@ -472,14 +473,14 @@ Item {
                 text: root.session && root.session.sessionTitle !== "" ? root.session.sessionTitle : "(untitled)"
             }
 
-            PixelButton {
+            Button {
                 visible: root.working
                 label: "CANCEL"
                 danger: true
                 onClicked: root.session.cancel()
             }
 
-            PixelButton {
+            Button {
                 visible: root.agentState === "stopped"
                 label: "START"
                 enabled: !!root.session
@@ -513,7 +514,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: Math.max(statusLabel.implicitHeight, usageLabel.implicitHeight)
 
-                    PixelText {
+                    RoleText {
                         id: statusLabel
                         anchors.left: parent.left
                         anchors.right: usageLabel.visible ? usageLabel.left : parent.right
@@ -526,7 +527,7 @@ Item {
                     }
 
                     // Context window use; absent until the agent reports it.
-                    PixelText {
+                    RoleText {
                         id: usageLabel
                         anchors.right: parent.right
                         visible: root.usageText !== ""
@@ -757,7 +758,7 @@ Item {
                         }
                     }
 
-                    PixelText {
+                    RoleText {
                         visible: composer.text.length === 0
                         width: composer.width
                         elide: Text.ElideRight

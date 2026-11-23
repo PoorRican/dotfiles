@@ -6,7 +6,7 @@ import Quickshell.Services.SystemTray
 import qs
 import qs.bar
 import qs.dropdown
-import qs.panel
+import qs.deco
 
 // The system tray: one icon per StatusNotifierItem, as Waybar's tray showed them
 // (items that report themselves passive are hidden).
@@ -121,7 +121,7 @@ BarItem {
                 }
 
                 // An item without a usable icon shows its initial.
-                PixelText {
+                RoleText {
                     anchors.centerIn: parent
                     visible: picture.status !== Image.Ready
                     text: icon.tipText.charAt(0).toUpperCase()

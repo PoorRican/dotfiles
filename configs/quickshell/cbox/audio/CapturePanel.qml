@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // The capture drop-down's content: the applications that hold a microphone or a
 // video source open right now, what each holds, and two facts kept apart from it:
@@ -25,7 +25,7 @@ FocusScope {
         return what === "screen" ? "screen share" : (what === "video" ? "video source" : what);
     }
 
-    component Fact: PixelText {
+    component Fact: RoleText {
         x: Theme.pad
         width: parent ? parent.width - 2 * Theme.pad : 0
         wrapMode: Text.WordWrap
@@ -40,7 +40,7 @@ FocusScope {
         height: Theme.fontSize + 2 * Theme.pad
         color: Theme.bgAlt
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
             anchors.leftMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -48,7 +48,7 @@ FocusScope {
             color: Theme.accent
         }
 
-        PixelText {
+        RoleText {
             anchors.right: parent.right
             anchors.rightMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -97,7 +97,7 @@ FocusScope {
                     color: Theme.bgAlt
                 }
 
-                PixelText {
+                RoleText {
                     id: kind
 
                     anchors.right: parent.right
@@ -107,7 +107,7 @@ FocusScope {
                     color: Theme.urgent
                 }
 
-                PixelText {
+                RoleText {
                     id: app
 
                     anchors.left: parent.left
@@ -119,7 +119,7 @@ FocusScope {
                     elide: Text.ElideRight
                 }
 
-                PixelText {
+                RoleText {
                     anchors.left: app.right
                     anchors.leftMargin: Theme.pad
                     anchors.right: kind.left

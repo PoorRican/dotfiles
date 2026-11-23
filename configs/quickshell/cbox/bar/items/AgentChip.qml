@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // The indicator of one agent: its initials and a glyph for what it is doing. It
 // reads only AgentSession members (state, errorText, approvalRequests,
@@ -107,7 +107,7 @@ Item {
         border.color: Theme.accent
     }
 
-    PixelText {
+    RoleText {
         id: label
 
         anchors.centerIn: parent

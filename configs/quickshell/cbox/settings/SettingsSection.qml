@@ -1,9 +1,9 @@
 import QtQuick
 import qs
-import qs.panel
 
-// One section of the settings drop-down: a title for the tab list and a column
-// of rows (SettingRow types, SettingNote). Put the section in
+// One section of the settings drop-down: a title for the tab list, shown again as
+// the heading of the page (SettingHeading), and a column of rows (SettingRow
+// types, SettingNote). Put the section in
 // settings/sections/ and list it in settings/sections/Sections.qml.
 //
 //   SettingsSection {
@@ -90,5 +90,10 @@ Item {
     Column {
         id: column
         width: parent.width
+
+        // The default property above puts the section's own children after this.
+        SettingHeading {
+            text: root.title
+        }
     }
 }

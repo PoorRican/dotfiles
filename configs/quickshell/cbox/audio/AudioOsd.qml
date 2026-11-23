@@ -6,7 +6,7 @@ import Quickshell.Wayland
 import qs
 import qs.crt
 import qs.dropdown
-import qs.panel
+import qs.deco
 
 // The on-screen display: a brief box above the bottom edge of the screen that
 // shows the new state when the default output's volume or mute, or the default
@@ -112,7 +112,7 @@ PanelWindow {
             anchors.centerIn: parent
             spacing: Theme.pad * 2
 
-            PixelText {
+            RoleText {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 100
                 font.pixelSize: 20
@@ -129,7 +129,7 @@ PanelWindow {
                 live: !Audio.outputMuted
             }
 
-            PixelText {
+            RoleText {
                 anchors.verticalCenter: parent.verticalCenter
                 width: crt.isOutput ? 80 : 300
                 font.pixelSize: 20

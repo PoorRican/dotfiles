@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Widgets
 import qs
-import qs.panel
+import qs.deco
 
 // An application's icon: the theme icon `icon` names (or the image file it
 // points at), and, until that loads or when there is none, the first letter of
@@ -34,7 +34,7 @@ Item {
         border.width: 1
         border.color: Theme.edge
 
-        PixelText {
+        RoleText {
             anchors.centerIn: parent
             text: root.name.length > 0 ? root.name.charAt(0).toUpperCase() : "?"
             color: Theme.accent

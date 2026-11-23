@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // One output or input device in the audio drop-down. A box marks the real
 // default (what PipeWire uses now, not what was asked for); a click, Enter or
@@ -39,7 +39,7 @@ AudioEntry {
         border.width: Theme.border
         border.color: root.isDefault || root.marked ? Theme.accent : Theme.edge
 
-        PixelText {
+        RoleText {
             anchors.centerIn: parent
             visible: root.isDefault
             text: "x"
@@ -47,7 +47,7 @@ AudioEntry {
         }
     }
 
-    PixelText {
+    RoleText {
         id: tag
 
         anchors.right: parent.right
@@ -56,7 +56,7 @@ AudioEntry {
         color: Theme.accent
     }
 
-    PixelText {
+    RoleText {
         anchors.left: box.right
         anchors.leftMargin: Theme.pad
         anchors.right: tag.left

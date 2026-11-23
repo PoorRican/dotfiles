@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 import qs.windows
 
 // One application on the rail: its icon, name, the number key that activates it
@@ -38,7 +38,7 @@ Item {
     }
 
     // The key that activates the entry.
-    PixelText {
+    RoleText {
         x: Theme.pad / 2
         y: Theme.pad / 2 - 2
         visible: root.number >= 1 && root.number <= 9
@@ -68,7 +68,7 @@ Item {
         opacity: root.entry.running ? 1 : 0.45
     }
 
-    PixelText {
+    RoleText {
         id: caption
 
         x: Theme.pad / 2
@@ -102,7 +102,7 @@ Item {
                 height: badgeText.implicitHeight + 1
                 color: modelData.special ? Theme.accentDim : Theme.edge
 
-                PixelText {
+                RoleText {
                     id: badgeText
 
                     anchors.centerIn: parent

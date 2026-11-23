@@ -1,6 +1,6 @@
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // The volume of one device: a slider and a mute button. Left/Right change the
 // volume by 5 %, Enter or Space toggles mute, a click or a drag on the cells sets
@@ -23,7 +23,7 @@ AudioEntry {
     onAdjusted: direction => nudge(direction)
     onActivated: if (device !== null) device.toggleMuted()
 
-    PixelText {
+    RoleText {
         id: caption
 
         anchors.left: parent.left
@@ -45,7 +45,7 @@ AudioEntry {
         }
     }
 
-    PixelButton {
+    Button {
         id: muteButton
 
         anchors.right: parent.right
@@ -55,7 +55,7 @@ AudioEntry {
         onClicked: if (root.device !== null) root.device.toggleMuted()
     }
 
-    PixelText {
+    RoleText {
         anchors.right: muteButton.left
         anchors.rightMargin: Theme.pad
         anchors.verticalCenter: parent.verticalCenter

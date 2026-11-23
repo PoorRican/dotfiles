@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Notifications
 import qs
-import qs.panel
+import qs.deco
 
 // One notification in the drawer: urgency stripe, picture, summary, age, body,
 // action buttons (while the sender still waits) and a clear button. A click on
@@ -100,7 +100,7 @@ Item {
                     color: Theme.accent
                 }
 
-                PixelText {
+                RoleText {
                     id: summary
 
                     anchors.left: mark.visible ? mark.right : parent.left
@@ -113,7 +113,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                PixelText {
+                RoleText {
                     id: age
 
                     anchors.right: clear.left
@@ -122,7 +122,7 @@ Item {
                     color: Theme.muted
                 }
 
-                PixelButton {
+                Button {
                     id: clear
 
                     anchors.right: parent.right
@@ -134,7 +134,7 @@ Item {
                 }
             }
 
-            PixelText {
+            RoleText {
                 visible: root.entry.body !== ""
                 width: parent.width
                 text: root.entry.body

@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 import "calendar.js" as Cal
 
 // The calendar drop-down's content: one month as a grid (ISO week numbers on
@@ -105,14 +105,14 @@ FocusScope {
         width: parent.width - 2 * Theme.pad
         height: prevButton.implicitHeight + Theme.pad / 2
 
-        PixelButton {
+        Button {
             id: prevButton
             anchors.left: parent.left
             label: "<"
             onClicked: root.moveMonths(-1)
         }
 
-        PixelButton {
+        Button {
             id: nextButton
             anchors.left: prevButton.right
             anchors.leftMargin: Theme.pad / 2
@@ -120,13 +120,13 @@ FocusScope {
             onClicked: root.moveMonths(1)
         }
 
-        PixelText {
+        RoleText {
             anchors.centerIn: parent
             text: Cal.MONTHS[root.cursor.m] + " " + root.cursor.y
             color: Theme.accent
         }
 
-        PixelButton {
+        Button {
             anchors.right: parent.right
             label: "today"
             toggled: Cal.same(root.cursor, root.today)
@@ -141,7 +141,7 @@ FocusScope {
         anchors.top: header.bottom
         height: Theme.fontSize + Theme.pad
 
-        PixelText {
+        RoleText {
             width: root.weekWidth
             height: parent.height
             verticalAlignment: Text.AlignVCenter
@@ -153,7 +153,7 @@ FocusScope {
         Repeater {
             model: Cal.WEEKDAYS
 
-            delegate: PixelText {
+            delegate: RoleText {
                 required property string modelData
                 required property int index
 
@@ -185,7 +185,7 @@ FocusScope {
                 readonly property var week: root.rows[weekRow.index]
                 readonly property bool holdsToday: weekRow.week.days.some(day => Cal.same(day, root.today))
 
-                PixelText {
+                RoleText {
                     width: root.weekWidth
                     height: root.cellHeight
                     verticalAlignment: Text.AlignVCenter
@@ -217,7 +217,7 @@ FocusScope {
                             border.color: Theme.fg
                         }
 
-                        PixelText {
+                        RoleText {
                             anchors.centerIn: parent
                             text: cell.day.d
                             color: cell.isToday ? Theme.bg
@@ -239,7 +239,7 @@ FocusScope {
         }
     }
 
-    PixelText {
+    RoleText {
         id: footer
 
         anchors.horizontalCenter: parent.horizontalCenter

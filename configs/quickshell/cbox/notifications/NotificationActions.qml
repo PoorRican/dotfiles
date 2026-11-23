@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
-import qs.panel
+import qs.deco
 
 // The action buttons of a notification: one per action the sender offered, only
 // while the sender is still waiting for an answer. The "default" action is the
@@ -23,7 +23,7 @@ Flow {
     Repeater {
         model: root.visible ? root.entry.actions : []
 
-        delegate: PixelButton {
+        delegate: Button {
             id: button
 
             required property var modelData

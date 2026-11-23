@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import qs
-import qs.panel
+import qs.deco
 
 // The audio drop-down's content: the output devices and the input devices (the
 // real default marked, a click switches), a volume slider for each default, a live
@@ -147,7 +147,7 @@ FocusScope {
         width: parent ? parent.width : 0
         height: Theme.fontSize + Theme.pad + 2
 
-        PixelText {
+        RoleText {
             id: label
 
             anchors.left: parent.left
@@ -156,7 +156,7 @@ FocusScope {
             color: Theme.accent
         }
 
-        PixelText {
+        RoleText {
             id: hint
 
             anchors.right: parent.right
@@ -166,7 +166,7 @@ FocusScope {
         }
     }
 
-    component Note: PixelText {
+    component Note: RoleText {
         width: parent ? parent.width - 2 * Theme.pad : 0
         x: Theme.pad
         wrapMode: Text.WordWrap
@@ -182,7 +182,7 @@ FocusScope {
         height: Theme.fontSize + 2 * Theme.pad
         color: Theme.bgAlt
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
             anchors.leftMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -190,7 +190,7 @@ FocusScope {
             color: Theme.accent
         }
 
-        PixelText {
+        RoleText {
             anchors.right: parent.right
             anchors.rightMargin: Theme.pad
             anchors.verticalCenter: parent.verticalCenter
@@ -334,7 +334,7 @@ FocusScope {
             width: parent.width
             height: Theme.fontSize + 2 * Theme.pad
 
-            PixelText {
+            RoleText {
                 id: levelCaption
 
                 anchors.left: parent.left
@@ -355,7 +355,7 @@ FocusScope {
                 live: !Audio.inputMuted
             }
 
-            PixelText {
+            RoleText {
                 anchors.right: parent.right
                 anchors.rightMargin: Theme.pad
                 anchors.verticalCenter: parent.verticalCenter

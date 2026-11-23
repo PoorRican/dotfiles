@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs
+import "wallpaper/art.mjs" as WallpaperArt
 
 // The user's settings: explicit defaults, persisted as JSON.
 //
@@ -31,8 +32,12 @@ Singleton {
     // shell only, not Hyprland, rofi or Ghostty.
     property string theme: Palettes.defaultTheme
 
-    // The CRT look (Theme.qml and crt/CrtSurface.qml say what each one does).
-    property bool crt: true
+    // Opacity of the glass tint, 0.65..1 (Theme.glassAlpha). 1 is opaque lacquer.
+    property real glass: 0.78
+
+    // The CRT look (Theme.qml and crt/CrtSurface.qml say what each one does); off
+    // by default since the Lacquer look, which moves with eased motion instead.
+    property bool crt: false
     // 0..1: scales warm-up depth, ghost smear, scanlines and aperture grille.
     property real crtStrength: 1
     property int crtSteps: 4
@@ -72,10 +77,14 @@ Singleton {
     // Scratchpads (Hyprland special workspaces) the overview lists; "magic" is always listed.
     property var scratchpads: ["magic"]
 
+    // Desktop wallpaper (wallpaper/art.mjs): a design name, or "none" for no wallpaper layer at all.
+    property string wallpaper: "circuit"
+
     // Validation of every key: kind bool | int | real | choice | list, min and max for
     // numbers (clamped), `choices` for a choice, any array (or null) for a list. Every key above needs a line here.
     readonly property var schema: ({
         theme: { kind: "choice", choices: () => Palettes.names },
+        glass: { kind: "real", min: 0.65, max: 1 },
         crt: { kind: "bool" },
         crtStrength: { kind: "real", min: 0, max: 1 },
         crtSteps: { kind: "int", min: 1, max: 12 },
@@ -97,7 +106,8 @@ Singleton {
         notifyMuted: { kind: "list" },
         notifySeen: { kind: "list" },
         overviewPins: { kind: "list" },
-        scratchpads: { kind: "list" }
+        scratchpads: { kind: "list" },
+        wallpaper: { kind: "choice", choices: () => WallpaperArt.CHOICES }
     })
 
     // ---- file ----------------------------------------------------------------

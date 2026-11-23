@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQml
 import qs
+import qs.deco
 import qs.agent
 import qs.crt
 
@@ -131,7 +132,7 @@ Item {
                         color: tab.current ? Theme.accent : (tabMouse.containsMouse ? Theme.edge : "transparent")
                     }
 
-                    PixelText {
+                    RoleText {
                         id: tabLabel
                         anchors.centerIn: parent
                         color: tab.current ? Theme.bg : (tabMouse.containsMouse ? Theme.fg : Theme.muted)
@@ -155,13 +156,13 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.pad / 2
 
-            PixelButton {
+            Button {
                 label: "PIN"
                 toggled: root.pinned
                 onClicked: root.pinToggled()
             }
 
-            PixelButton {
+            Button {
                 label: "X"
                 onClicked: root.closeRequested()
             }

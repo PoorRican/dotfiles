@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import qs
+import qs.deco
 
 // Keyboard-driven list drawn over the transcript: the session, mode, model and
 // skill pickers of AgentTab all use it.
@@ -97,20 +98,20 @@ FocusScope {
                 width: headerColumn.width
                 height: titleText.implicitHeight
 
-                PixelText {
+                RoleText {
                     id: titleText
                     color: Theme.accent
                     text: root.title
                 }
 
-                PixelText {
+                RoleText {
                     anchors.right: parent.right
                     visible: root.filter !== ""
                     text: "filter: " + root.filter + "_"
                 }
             }
 
-            PixelText {
+            RoleText {
                 visible: root.hint !== ""
                 width: headerColumn.width
                 wrapMode: Text.Wrap
@@ -200,7 +201,7 @@ FocusScope {
             height: body.height + 2 * vpad
             color: ListView.isCurrentItem ? Theme.bgAlt : "transparent"
 
-            PixelText {
+            RoleText {
                 x: Theme.pad
                 y: entry.vpad
                 color: Theme.accent
@@ -215,7 +216,7 @@ FocusScope {
                 width: entry.width - x - Theme.pad
                 height: nameText.implicitHeight + (below.visible ? below.implicitHeight : 0)
 
-                PixelText {
+                RoleText {
                     id: nameText
                     width: entry.sideDetail ? body.width - detailText.width - Theme.pad : body.width
                     elide: Text.ElideRight
@@ -223,7 +224,7 @@ FocusScope {
                 }
 
                 // Right-aligned on the name's line (detailBelow off).
-                PixelText {
+                RoleText {
                     id: detailText
                     anchors.right: parent.right
                     width: Math.min(implicitWidth, Math.round(body.width * 0.45))
@@ -234,7 +235,7 @@ FocusScope {
                     text: root.detailBelow ? "" : (entry.modelData.detail || "")
                 }
 
-                PixelText {
+                RoleText {
                     id: below
                     y: nameText.implicitHeight
                     width: body.width
@@ -263,7 +264,7 @@ FocusScope {
             }
         }
 
-        PixelText {
+        RoleText {
             anchors.centerIn: parent
             visible: list.count === 0
             color: Theme.muted

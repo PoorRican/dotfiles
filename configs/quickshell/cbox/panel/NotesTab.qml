@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell.Io
 import qs
+import qs.deco
 import "NoteLinks.js" as NoteLinks
 
 // The `today` tab: today's manual log, <Config.wikiDir>/Logs/YYYY-MM-DD.md,
@@ -199,7 +200,7 @@ Item {
         border.width: Theme.border
         border.color: tone
 
-        PixelText {
+        RoleText {
             id: label
 
             anchors.left: parent.left
@@ -235,7 +236,7 @@ Item {
         height: Theme.fontSize + 2 * Theme.pad + 2 * Theme.border
         color: Theme.bgAlt
 
-        PixelText {
+        RoleText {
             anchors.left: parent.left
             anchors.right: buttons.left
             anchors.leftMargin: Theme.pad
@@ -254,7 +255,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.pad / 2
 
-            PixelButton {
+            Button {
                 label: "PREVIEW"
                 toggled: root.previewing
                 onClicked: root.togglePreview()
@@ -281,12 +282,12 @@ Item {
             visible: root.newDayPending
             message: "New day: " + root.today + ". The editor is still on " + root.editedDate + "."
 
-            PixelButton {
+            Button {
                 label: "SWITCH"
                 onClicked: root.switchToToday()
             }
 
-            PixelButton {
+            Button {
                 label: "KEEP"
                 onClicked: root.keptDate = root.today
             }
@@ -297,7 +298,7 @@ Item {
             tone: Theme.urgent
             message: "Helix exited."
 
-            PixelButton {
+            Button {
                 label: "RESTART"
                 danger: true
                 onClicked: root.restartEditor()
@@ -321,7 +322,7 @@ Item {
             visible: !root.previewing
         }
 
-        PixelText {
+        RoleText {
             anchors.fill: parent
             anchors.margins: Theme.pad
             visible: !root.previewing && !root.configured
@@ -330,7 +331,7 @@ Item {
             text: "wikiDir is not set in config.json, so there is no note to edit."
         }
 
-        PixelText {
+        RoleText {
             anchors.fill: parent
             anchors.margins: Theme.pad
             visible: !root.previewing && editor.status === Loader.Error
@@ -396,7 +397,7 @@ Item {
                     event.accepted = true;
                 }
 
-                PixelText {
+                RoleText {
                     id: markdown
 
                     x: Theme.pad

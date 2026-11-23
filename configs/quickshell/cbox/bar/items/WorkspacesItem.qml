@@ -4,7 +4,7 @@ import QtQuick
 import Quickshell.Hyprland
 import qs
 import qs.bar
-import qs.panel
+import qs.deco
 
 // Hyprland workspaces 1 to 10, always shown (persistent), as Waybar's strip of
 // custom/ws1..ws10 did: the digit is the key of the workspace (10 shows "0"), a
@@ -67,7 +67,7 @@ BarItem {
                     width: visible ? dot.implicitWidth + Theme.pad : 0
                     height: Theme.barHeight - Theme.border - 6
 
-                    PixelText {
+                    RoleText {
                         id: dot
                         anchors.centerIn: parent
                         text: "\u00b7"
@@ -106,7 +106,7 @@ BarItem {
                         color: Theme.accent
                     }
 
-                    PixelText {
+                    RoleText {
                         id: label
                         anchors.centerIn: parent
                         text: String(slot.wsId % 10)
