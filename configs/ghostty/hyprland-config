@@ -2,7 +2,9 @@
 # Selected by my.desktop.theme (nix/modules/desktop-theme.nix).
 theme = desktop
 window-padding-x = 2
-window-padding-y = 2
+# Top padding leaves room for the shell's name plate, which overlaps the first
+# 21 px of a terminal window (configs/quickshell/cbox/frames/NamePlate.qml).
+window-padding-y = 24,2
 window-padding-color = background
 cursor-style = block
 # Shift+Enter sends ESC CR so TUI agents insert a newline instead of submitting.
