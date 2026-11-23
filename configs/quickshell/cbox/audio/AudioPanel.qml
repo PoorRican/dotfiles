@@ -6,7 +6,7 @@ import qs
 import qs.deco
 
 // The audio drop-down's content: the output devices and the input devices (the
-// real default marked, a click switches), a volume slider for each default, a live
+// real default marked, a click switches), a volume line for each default, a live
 // input level meter, and the applications still running on a device that is not
 // the default, each with a button that moves it.
 //
@@ -21,22 +21,29 @@ import qs.deco
 // volume line, Enter or Space picks a device, toggles mute on a volume line,
 // moves a stream; m toggles the output mute, Shift+M the microphone mute. Esc is
 // handled by the drop-down.
+//
+// The content of a drop-down: it draws no background and no frame (the drop-down's
+// glass sheet is behind it), pads itself 26 px at the sides (14 px to the plates of
+// the lines, 12 more to their text), 18 px at the top and 26 px at the bottom, and
+// lays out in the 440 px it asks for.
 FocusScope {
     id: root
 
     // The drop-down is open: the meter runs and the cursor starts on the output volume.
     property bool opened: false
 
-    readonly property int panelWidth: 540
+    readonly property int panelWidth: 440
 
     implicitWidth: panelWidth
-    implicitHeight: header.height + column.implicitHeight + Theme.pad
+    implicitHeight: column.y + column.implicitHeight + 26
 
     // Index into `entries` of the marked line.
     property int cursor: 0
 
-    // The lines the cursor can stand on, in order.
-    readonly property var entries: Array.prototype.filter.call(column.children, child => child.isEntry === true && child.visible)
+    // The lines the cursor can stand on, top to bottom. Sorted by position: a line that
+    // appears later (a stream that starts, a device that is plugged in) is a child
+    // of the column in order of creation, not in order of place.
+    readonly property var entries: Array.prototype.filter.call(column.children, child => child.isEntry === true && child.visible).sort((a, b) => a.y - b.y)
     readonly property var current: entries.length > 0 ? entries[Math.min(cursor, entries.length - 1)] : null
 
     function move(delta: int): void {
@@ -138,92 +145,26 @@ FocusScope {
 
     // ---- layout ----------------------------------------------------------------------------
 
-    component Heading: Item {
-        id: heading
-
-        property alias text: label.text
-        property alias note: hint.text
-
-        width: parent ? parent.width : 0
-        height: Theme.fontSize + Theme.pad + 2
-
-        RoleText {
-            id: label
-
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
-            anchors.bottom: parent.bottom
-            color: Theme.accent
-        }
-
-        RoleText {
-            id: hint
-
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
-            anchors.bottom: parent.bottom
-            color: Theme.muted
-        }
-    }
-
-    component Note: RoleText {
-        width: parent ? parent.width - 2 * Theme.pad : 0
-        x: Theme.pad
-        wrapMode: Text.WordWrap
-        color: Theme.muted
-    }
-
-    Rectangle {
-        id: header
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: Theme.fontSize + 2 * Theme.pad
-        color: Theme.bgAlt
-
-        RoleText {
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            text: "audio"
-            color: Theme.accent
-        }
-
-        RoleText {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            text: "up/down line  left/right volume  enter pick  m mute"
-            color: Theme.muted
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Theme.border
-            color: Theme.edge
-        }
+    component Gap: Item {
+        width: 1
     }
 
     Column {
         id: column
 
-        // A fixed width, so the wrapped notes have their height before the panel is laid out.
-        x: Theme.pad / 2
-        width: root.panelWidth - Theme.pad
-        anchors.top: header.bottom
+        x: 14
+        y: 18
+        width: root.panelWidth - 28
 
         // ---- output ---------------------------------------------------------------------
 
-        Heading {
+        PanelCaption {
             text: "output"
-            note: "click to make default"
         }
 
-        Note {
+        PanelEmpty {
             visible: Audio.outputs.length === 0
+            glyph: "\uf026"
             text: "No output device"
         }
 
@@ -243,9 +184,14 @@ FocusScope {
             }
         }
 
-        Note {
+        PanelNote {
             visible: Audio.wantedOutput !== null
             text: Audio.wantedOutput !== null ? "asked for " + Audio.wantedOutput.label + ", but PipeWire uses another device" : ""
+            color: Theme.urgT
+        }
+
+        PanelRule {
+            visible: Audio.defaultOutput !== null
         }
 
         VolumeEntry {
@@ -254,12 +200,16 @@ FocusScope {
             visible: Audio.defaultOutput !== null
             role: "output-volume"
             device: Audio.defaultOutput
-            title: "volume"
             marked: root.current === outputVolume
             onPointed: root.markEntry(outputVolume)
         }
 
-        Note {
+        Gap {
+            visible: Audio.strayPlayback.length > 0
+            height: 8
+        }
+
+        PanelNote {
             visible: Audio.strayPlayback.length > 0
             text: "Still on another output (changing the default does not move running streams):"
         }
@@ -283,13 +233,17 @@ FocusScope {
 
         // ---- input ----------------------------------------------------------------------
 
-        Heading {
-            text: "input"
-            note: Audio.inputs.length > 0 ? "click to make default" : ""
+        Gap {
+            height: Audio.outputs.length === 0 ? 24 : 14
         }
 
-        Note {
+        PanelCaption {
+            text: "input"
+        }
+
+        PanelEmpty {
             visible: Audio.inputs.length === 0
+            glyph: "\uf131"
             text: "No input device"
         }
 
@@ -310,9 +264,14 @@ FocusScope {
             }
         }
 
-        Note {
+        PanelNote {
             visible: Audio.wantedInput !== null
             text: Audio.wantedInput !== null ? "asked for " + Audio.wantedInput.label + ", but PipeWire uses another device" : ""
+            color: Theme.urgT
+        }
+
+        PanelRule {
+            visible: Audio.defaultInput !== null
         }
 
         VolumeEntry {
@@ -321,50 +280,60 @@ FocusScope {
             visible: Audio.defaultInput !== null
             role: "input-volume"
             device: Audio.defaultInput
-            title: "gain"
+            input: true
             marked: root.current === inputVolume
             onPointed: root.markEntry(inputVolume)
         }
 
-        // The live level of the default input. Off the keyboard cursor.
+        // The live level of the default input, under the slider's track. Off the
+        // keyboard cursor. Muted, the microphone reads silence: the gauge stays, dim
+        // and shorter, and the sentence stands beside it.
         Item {
             id: levelLine
 
             visible: Audio.defaultInput !== null
             width: parent.width
-            height: Theme.fontSize + 2 * Theme.pad
-
-            RoleText {
-                id: levelCaption
-
-                anchors.left: parent.left
-                anchors.leftMargin: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                width: 6 * Theme.fontSize / 2 + Theme.pad
-                text: "level"
-                color: Theme.fg
-            }
+            height: 28
 
             CellBar {
-                anchors.left: levelCaption.right
-                anchors.leftMargin: Theme.pad
+                id: gauge
+
+                x: 72
                 anchors.verticalCenter: parent.verticalCenter
-                cells: 24
-                hotCells: 3
+                cells: Audio.inputMuted ? 20 : 45
+                hotCells: Audio.inputMuted ? 0 : 5
                 value: root.cellsFor(root.shown)
                 live: !Audio.inputMuted
             }
 
             RoleText {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.pad
+                x: gauge.x + gauge.width + 14
                 anchors.verticalCenter: parent.verticalCenter
-                text: Audio.inputMuted ? "muted: reads silence" : (root.cellsFor(root.shown) <= 0 ? "silent" : Math.round(root.decibels(root.shown)) + " dB")
-                color: Audio.inputMuted ? Theme.urgent : Theme.muted
+                visible: Audio.inputMuted
+                role: "note"
+                font.pixelSize: 13
+                text: "muted: reads silence"
+                color: Theme.mutedT
+            }
+
+            RoleText {
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                visible: !Audio.inputMuted
+                role: "note"
+                font.pixelSize: 13
+                text: root.cellsFor(root.shown) <= 0 ? "silent" : Math.round(root.decibels(root.shown)) + " dB"
+                color: Theme.mutedT
             }
         }
 
-        Note {
+        Gap {
+            visible: Audio.strayCapture.length > 0
+            height: 8
+        }
+
+        PanelNote {
             visible: Audio.strayCapture.length > 0
             text: "Still on another input (changing the default does not move running streams):"
         }
@@ -384,11 +353,6 @@ FocusScope {
                 marked: root.current === strayInput
                 onPointed: root.markEntry(strayInput)
             }
-        }
-
-        Item {
-            width: 1
-            height: Theme.pad / 2
         }
     }
 }

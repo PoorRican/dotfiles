@@ -4,9 +4,10 @@ import qs.deco
 import qs.settings
 
 // A settings row for one application's stream: the application, the device the
-// stream is on, its own volume and its own mute. Left/Right change the volume by
-// 5 %, Enter or Space toggles the mute, a click or a drag on the cells sets the
-// volume. This is the stream's volume, not the device's.
+// stream is on, its own volume (the slider and the number) and its own mute (a
+// button that lights while it is on). Left/Right change the volume by 5 %, Enter or
+// Space toggles the mute, a click or a drag on the slider sets the volume, the wheel
+// over it nudges it. This is the stream's volume, not the device's.
 SettingRow {
     id: root
 
@@ -22,7 +23,9 @@ SettingRow {
             stream.setVolume(Math.max(0, Math.min(1, Math.round(volume * 20 + direction) / 20)));
     }
 
-    implicitHeight: 2 * Theme.fontSize + 2 * Theme.pad + 6
+    // The row is as wide as the page it sits in (SettingRow asks for 440 px).
+    width: parent ? parent.width : implicitWidth
+    implicitHeight: 72
 
     onAdjusted: direction => nudge(direction)
     onActivated: if (stream !== null) stream.toggleMuted()
@@ -30,89 +33,74 @@ SettingRow {
     Item {
         parent: root
         anchors.fill: parent
-        anchors.leftMargin: Theme.pad
-        anchors.rightMargin: Theme.pad
 
         // Line 1: who, and where the stream is.
         RoleText {
             id: where
 
             anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.topMargin: Theme.pad / 2 + 1
-            width: Math.min(implicitWidth, parent.width * 0.55)
+            anchors.rightMargin: 12
+            y: Math.round(22 - implicitHeight / 2)
+            width: Math.min(implicitWidth, parent.width * 0.5)
+            // Jost 13 px: the size of the mockup's second line, one under `note`.
+            role: "note"
+            font.pixelSize: 13
             text: root.stream === null ? "" : (root.recording ? "from " : "on ") + (root.stream.peer !== null ? root.stream.peer.label : (root.stream.active ? "?" : "no device"))
-            color: Theme.muted
+            color: Theme.mutedT
             elide: Text.ElideMiddle
         }
 
         RoleText {
-            anchors.left: parent.left
-            anchors.right: where.left
-            anchors.rightMargin: Theme.pad
-            anchors.top: parent.top
-            anchors.topMargin: Theme.pad / 2 + 1
+            x: 16
+            y: Math.round(22 - implicitHeight / 2)
+            width: where.x - 16 - x
+            role: "value"
             text: root.stream === null ? "" : root.stream.appName + (root.recording ? "  (recording)" : "")
-            color: root.marked ? Theme.accent : Theme.fg
+            color: root.marked ? Theme.fg : Theme.fg2
             elide: Text.ElideRight
         }
 
         // Line 2: volume and mute.
-        VolumeSlider {
-            id: slider
+        Button {
+            id: muteButton
 
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Theme.pad / 2 + 1
-            value: root.volume
-            live: !root.muted
-            onMoved: value => {
-                if (root.stream !== null)
-                    root.stream.setVolume(value);
-            }
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            y: 38
+            label: "mute"
+            toggled: root.muted
+            danger: root.muted
+            onClicked: if (root.stream !== null) root.stream.toggleMuted()
         }
 
         RoleText {
             id: percent
 
-            anchors.left: slider.right
-            anchors.leftMargin: Theme.pad
-            anchors.verticalCenter: slider.verticalCenter
-            width: 4 * Theme.fontSize / 2 + Theme.pad
+            x: muteButton.x - 12 - width
+            y: Math.round(52 - implicitHeight / 2)
+            width: 44
             horizontalAlignment: Text.AlignRight
+            role: "value"
             text: Math.round(root.volume * 100) + "%"
-            color: root.muted ? Theme.muted : Theme.fg
+            color: root.muted ? Theme.mutedT : Theme.accT
         }
 
-        Row {
-            anchors.right: parent.right
-            anchors.verticalCenter: slider.verticalCenter
-            spacing: Theme.pad
-
-            RoleText {
-                text: root.muted ? "muted" : "mute"
-                color: root.muted ? Theme.urgent : Theme.muted
+        // The track starts at the label's left edge (the thumb overhangs it by 11 px).
+        Slider {
+            x: 5
+            y: 37
+            width: Math.max(80, percent.x - 8 - x)
+            value: Math.min(1, root.volume)
+            stepSize: 0.05
+            live: !root.muted
+            onMoved: value => {
+                if (root.stream !== null)
+                    root.stream.setVolume(value);
             }
 
-            Rectangle {
-                width: Theme.fontSize + 2
-                height: Theme.fontSize + 2
-                color: root.muted ? Theme.urgent : "transparent"
-                border.width: Theme.border
-                border.color: root.muted ? Theme.urgent : Theme.edge
-
-                RoleText {
-                    anchors.centerIn: parent
-                    visible: root.muted
-                    text: "x"
-                    color: Theme.bg
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.stream !== null) root.stream.toggleMuted()
-                }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => root.nudge(event.angleDelta.y > 0 ? 1 : -1)
             }
         }
     }

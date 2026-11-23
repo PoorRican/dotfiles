@@ -12,17 +12,33 @@ SettingsSection {
 
     title: "notifications"
 
-    // One application in the muted list or in the list of those seen so far.
+    // The page is 527 px wide whatever it holds; see LookSection.
+    implicitWidth: 527
+
+    // One application in the muted list or in the list of those seen so far: its
+    // name (cut short when it is long) and the button that mutes or unmutes it.
     component AppRow: SettingRow {
         id: appRow
 
         property string app: ""
         property bool isMuted: false
 
-        label: app
         onActivated: NotificationCenter.setMuted(app, !isMuted)
 
+        RoleText {
+            parent: appRow
+            x: 16
+            width: Math.max(0, appRow.width - 12 - toggle.width - 16 - x)
+            anchors.verticalCenter: parent.verticalCenter
+            role: "value"
+            elide: Text.ElideRight
+            text: appRow.app
+            color: appRow.marked ? Theme.fg : Theme.fg2
+        }
+
         Button {
+            id: toggle
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: appRow.isMuted ? "unmute" : "mute"
@@ -66,10 +82,18 @@ SettingsSection {
         text: "How long a popup stays when the sender sets no timeout. A critical one stays until it is closed."
     }
 
+    GroupHeading {
+        text: "muted"
+    }
+
     SettingNote {
-        text: section.mutedApps.length > 0
-            ? "Muted: popups are dropped, the notifications are still kept in the drawer."
-            : "No application is muted."
+        visible: section.mutedApps.length > 0
+        text: "Popups are dropped; the notifications are still kept in the drawer."
+    }
+
+    EmptyLine {
+        visible: section.mutedApps.length === 0
+        text: "No application is muted"
     }
 
     Repeater {
@@ -83,9 +107,14 @@ SettingsSection {
         }
     }
 
+    GroupHeading {
+        visible: section.seenApps.length > 0
+        text: "seen so far"
+    }
+
     SettingNote {
         visible: section.seenApps.length > 0
-        text: "Seen so far; Enter or a click mutes one."
+        text: "Enter or a click mutes one."
     }
 
     Repeater {

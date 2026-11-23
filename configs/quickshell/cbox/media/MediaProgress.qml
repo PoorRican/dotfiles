@@ -1,38 +1,46 @@
 import QtQuick
 import qs
 
-// The position bar: a hard-edged box filled in whole blocks (the fill moves in
-// steps of `block` px, like everything else on this shell). A click asks for
-// that fraction of the track, if `seekable`.
+// The position line: a 1 px edge track with a 4 px accent bar up to the current
+// position, like the track of a Slider without the thumb. A click asks for that
+// fraction of the track, if `seekable`; a track that cannot be sought is drawn
+// in accentDim and does not answer the pointer.
 Item {
     id: root
 
     // 0..1
     property real value: 0
     property bool seekable: false
-    property int block: 4
 
     signal seekRequested(real fraction)
 
     implicitWidth: 160
-    implicitHeight: 12
+    implicitHeight: 20
 
-    readonly property real _inner: width - 2 * Theme.border
-    readonly property real _shown: Math.max(0, Math.min(1, value))
+    readonly property real shown: Math.max(0, Math.min(1, value))
+    readonly property bool hot: root.seekable && mouse.containsMouse
 
     Rectangle {
-        anchors.fill: parent
-        color: "transparent"
-        border.width: Theme.border
-        border.color: mouse.containsMouse && root.seekable ? Theme.accent : Theme.edge
+        x: 0
+        y: Math.round(root.height / 2)
+        width: root.width
+        height: 1
+        color: root.hot ? Theme.muted : Theme.edge
     }
 
     Rectangle {
-        x: Theme.border
-        y: Theme.border
-        height: parent.height - 2 * Theme.border
-        width: Math.min(root._inner, Math.round(root._shown * root._inner / root.block) * root.block)
-        color: Theme.accent
+        x: 0
+        y: Math.round(root.height / 2) - 1
+        width: Math.round(root.shown * root.width)
+        height: 4
+        color: !root.seekable ? Theme.accentDim : (root.hot ? Theme.accT : Theme.accent)
+
+        Behavior on width {
+            NumberAnimation {
+                duration: Theme.durSlow
+                easing.type: Theme.easeOut
+            }
+        }
     }
 
     MouseArea {
@@ -44,7 +52,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
 
         function ask(x: real): void {
-            root.seekRequested(Math.max(0, Math.min(1, (x - Theme.border) / root._inner)));
+            root.seekRequested(Math.max(0, Math.min(1, x / root.width)));
         }
 
         onPressed: event => ask(event.x)

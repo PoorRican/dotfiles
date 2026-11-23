@@ -18,18 +18,29 @@ import qs.settings
 // session, a changed label or policy needs no restart. config.json stays the
 // default until the list is changed here; "package default" goes back to it.
 //
-// Per profile, four rows: the switch (Enter or Space), then label, directory
-// (Enter or Space edits: Enter keeps the text, Esc drops it) and policy
-// (Left/Right or Enter flips auto/ask).
+// Per profile, four rows: the switch (Enter or Space) with the state of its
+// agent, then label, directory (Enter or Space edits: Enter keeps the text, Esc
+// drops it) and policy (Left/Right or Enter flips auto/ask).
 SettingsSection {
     id: root
 
     title: "agents"
 
-    // What the last edit was refused for, "" when it was taken.
+    // The page is 527 px wide whatever it holds; see LookSection.
+    implicitWidth: 527
+
+    // What the last edit was refused for, "" when it was taken; and which row
+    // (profile id and kind) it was refused in, where the note is shown.
     property string problem: ""
+    property string problemId: ""
+    property string problemKind: ""
 
     readonly property string home: Quickshell.env("HOME") || "/"
+
+    readonly property var approvalOptions: [
+        { value: "auto", label: "auto" },
+        { value: "ask", label: "ask" }
+    ]
 
     onActiveChanged: {
         if (active)
@@ -70,6 +81,13 @@ SettingsSection {
         Settings.set("agentProfiles", profiles);
     }
 
+    // Refuses an edit of `kind` of profile `id`: the row says why.
+    function refuse(id: string, kind: string, why: string): void {
+        problemId = id;
+        problemKind = kind;
+        problem = why;
+    }
+
     function copyOfProfiles(): var {
         return Config.profiles.map(p => ({ id: p.id, label: p.label, cwd: p.cwd, approvals: p.approvals, adapter: p.adapter }));
     }
@@ -100,24 +118,46 @@ SettingsSection {
             required property var modelData
 
             readonly property string kind: modelData.kind
+            readonly property bool isEnable: kind === "enable"
             readonly property bool isText: kind === "label" || kind === "cwd"
             readonly property string current: kind === "label" ? modelData.profile.label : (kind === "cwd" ? modelData.profile.cwd : "")
             // The switch rows only: the profile has a tab, and exists on this machine.
             readonly property bool on: modelData.on === true
             readonly property bool found: modelData.found !== false
+            // What the agent is doing: stopped | connecting | ready | working | error, "" for none.
+            readonly property string agentState: isEnable && on && found ? root.stateOf(modelData.id) : ""
 
-            implicitWidth: 480
-            label: kind === "enable" ? modelData.id : (kind === "label" ? "  label" : (kind === "cwd" ? "  directory" : "  approvals"))
+            // The state as the look's mark: a hollow diamond when idle, rising
+            // diamonds while working, a solid urgent one on error.
+            readonly property string markKind: agentState === "working" ? "rising" : (agentState === "error" ? "solid" : "hollow")
+            readonly property color markColor: agentState === "working" ? Theme.accent
+                : agentState === "error" ? Theme.urgent
+                : agentState === "ready" ? Theme.accentDim
+                : agentState === "connecting" ? Theme.accT : Theme.mutedT
+            readonly property color stateColor: agentState === "error" ? Theme.urgT : (agentState === "working" ? Theme.accT : Theme.mutedT)
+
+            // The name is drawn here, not by SettingRow, so that a long one is cut
+            // short instead of running under the controls, and the settings of a
+            // profile sit indented under it.
+            readonly property real nameX: isEnable ? 16 : 34
+            readonly property real nameRight: isEnable ? row.width - 12 - state_.width - 14 : 158 - 8
+
+            // This row's edit was refused: the field says so in the urgent colour
+            // and the reason is written under it.
+            readonly property bool refused: isText && root.problem !== "" && root.problemId === modelData.id && root.problemKind === kind
+
+            // A profile's own row stands a little apart from the settings of the one above.
+            implicitHeight: isEnable ? 48 : (refused ? 42 + why.implicitHeight + 4 : 40)
 
             function commit(): void {
                 const text = field.text.trim();
                 if (text === row.current)
                     return;
                 if (row.kind === "label" && text === "") {
-                    root.problem = "the label of " + modelData.id + " cannot be empty";
+                    root.refuse(modelData.id, row.kind, "the label of " + modelData.id + " cannot be empty");
                     field.text = row.current;
                 } else if (row.kind === "cwd" && !text.startsWith("/")) {
-                    root.problem = "the directory of " + modelData.id + " must be an absolute path (got '" + text + "')";
+                    root.refuse(modelData.id, row.kind, "the directory of " + modelData.id + " must be an absolute path (got '" + text + "')");
                     field.text = row.current;
                 } else {
                     root.edit(modelData.id, row.kind === "label" ? { label: text } : { cwd: text });
@@ -149,65 +189,102 @@ SettingsSection {
                     flip();
             }
 
-            // enable: the state of the agent, then "on" / "off" and the box.
+            RoleText {
+                parent: row
+                x: row.nameX
+                width: Math.max(0, row.nameRight - x)
+                y: row.isText ? 20 - height / 2 : (row.height - height) / 2
+                role: "value"
+                elide: Text.ElideRight
+                text: row.isEnable ? row.modelData.id : (row.kind === "label" ? "label" : (row.kind === "cwd" ? "directory" : "approvals"))
+                color: row.marked || (row.isEnable && row.on) ? Theme.fg : Theme.fg2
+            }
+
+            // enable: the state of the agent, then the switch.
             Row {
-                visible: row.kind === "enable"
+                id: state_
+
+                visible: row.isEnable
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.pad
+                spacing: 14
 
-                RoleText {
-                    visible: row.on
-                    text: row.found ? root.stateOf(row.modelData.id) : "not found on this machine"
-                    color: !row.found || root.stateOf(row.modelData.id) === "error" ? Theme.urgent : Theme.muted
-                }
+                Row {
+                    visible: row.agentState !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 10
 
-                RoleText {
-                    text: row.on ? "on" : "off"
-                    color: row.on ? Theme.accent : Theme.muted
-                }
-
-                Rectangle {
-                    width: Theme.fontSize + 2
-                    height: Theme.fontSize + 2
-                    color: row.on ? Theme.accent : "transparent"
-                    border.width: Theme.border
-                    border.color: row.on ? Theme.accent : Theme.edge
+                    DiamondMark {
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: row.markKind
+                        color: row.markColor
+                    }
 
                     RoleText {
-                        anchors.centerIn: parent
-                        visible: row.on
-                        text: "x"
-                        color: Theme.bg
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "caption"
+                        text: row.agentState
+                        color: row.stateColor
                     }
+                }
+
+                RoleText {
+                    visible: row.isEnable && row.on && !row.found
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "note"
+                    text: "not found on this machine"
+                    color: Theme.urgT
+                }
+
+                Toggle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: row.on
+                    onToggled: value => root.toggle(row.modelData.id, row.modelData.adapter, value)
                 }
             }
 
-            // label and directory: a text field.
-            Rectangle {
+            // label and directory: a recessed text field.
+            Item {
                 visible: row.isText
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                height: Theme.fontSize + Theme.pad + 2 * Theme.border
-                color: field.activeFocus ? Theme.bg : "transparent"
-                border.width: Theme.border
-                border.color: field.activeFocus ? Theme.accent : Theme.edge
+                anchors.top: parent.top
+                anchors.topMargin: 3
+                height: 34
+
+                CutShape {
+                    anchors.fill: parent
+                    cut: Theme.cutSmall
+                    fillColor: Theme.ink
+                    frame: "secondary"
+                    lineColor: field.activeFocus ? Theme.accent : (row.refused ? Theme.urgent : (fieldHover.hovered ? Theme.muted : Theme.edge))
+                }
+
+                HoverHandler {
+                    id: fieldHover
+                }
+
+                // Carries the role's font to the field.
+                RoleText {
+                    id: fieldFont
+
+                    visible: false
+                    role: row.kind === "cwd" ? "code" : "value"
+                }
 
                 TextInput {
                     id: field
 
                     anchors.fill: parent
-                    anchors.leftMargin: Theme.pad / 2
-                    anchors.rightMargin: Theme.pad / 2
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     text: row.current
                     color: Theme.fg
                     selectionColor: Theme.accent
                     selectedTextColor: Theme.bg
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize
+                    font: fieldFont.font
                     selectByMouse: true
 
                     // Losing the focus keeps the text (onActiveFocusChanged).
@@ -240,31 +317,42 @@ SettingsSection {
                 }
             }
 
-            // approvals: the two policies side by side, the chosen one inverted.
-            Row {
+            // Why the edit of this row was refused.
+            RoleText {
+                id: why
+
+                parent: row
+                visible: row.refused
+                x: 34
+                y: 42
+                width: row.width - x - 12
+                role: "note"
+                wrapMode: Text.WordWrap
+                text: root.problem
+                color: Theme.urgT
+            }
+
+            // approvals: the two policies side by side, the chosen one solid.
+            Choice {
                 visible: row.kind === "approvals"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.pad / 2
-
-                Button {
-                    label: "auto"
-                    toggled: row.modelData.profile !== undefined && row.modelData.profile.approvals === "auto"
-                    onClicked: root.edit(row.modelData.id, { approvals: "auto" })
-                }
-
-                Button {
-                    label: "ask"
-                    toggled: row.modelData.profile !== undefined && row.modelData.profile.approvals === "ask"
-                    onClicked: root.edit(row.modelData.id, { approvals: "ask" })
-                }
+                height: 34
+                cellWidth: 72
+                value: row.modelData.profile !== undefined ? row.modelData.profile.approvals : ""
+                options: root.approvalOptions
+                onPicked: value => root.edit(row.modelData.id, { approvals: value })
             }
         }
     }
 
-    SettingNote {
-        visible: root.problem !== ""
-        text: root.problem
+    EmptyLine {
+        visible: root.lines.length === 0
+        text: "No agent profile on this machine"
+    }
+
+    GroupHeading {
+        text: "profiles"
     }
 
     SettingRow {

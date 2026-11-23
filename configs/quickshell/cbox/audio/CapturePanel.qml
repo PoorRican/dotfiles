@@ -10,13 +10,18 @@ import qs.deco
 // open) and what this list cannot see.
 //
 // Pure display; Esc closes the drop-down.
+//
+// The content of a drop-down: it draws no background and no frame (the drop-down's
+// glass sheet is behind it), pads itself like the audio drop-down (14 px to the
+// lines, 12 more to their text, 18 px at the top and 26 px at the bottom) and lays
+// out in the 440 px it asks for.
 FocusScope {
     id: root
 
-    readonly property int panelWidth: 480
+    readonly property int panelWidth: 440
 
     implicitWidth: panelWidth
-    implicitHeight: header.height + column.implicitHeight + Theme.pad
+    implicitHeight: column.y + column.implicitHeight + 26
 
     focus: true
 
@@ -25,62 +30,29 @@ FocusScope {
         return what === "screen" ? "screen share" : (what === "video" ? "video source" : what);
     }
 
-    component Fact: RoleText {
-        x: Theme.pad
-        width: parent ? parent.width - 2 * Theme.pad : 0
-        wrapMode: Text.WordWrap
-    }
-
-    Rectangle {
-        id: header
-
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        height: Theme.fontSize + 2 * Theme.pad
-        color: Theme.bgAlt
-
-        RoleText {
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            text: "capture"
-            color: Theme.accent
-        }
-
-        RoleText {
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            text: Audio.holders.length === 0 ? "idle" : Audio.holders.length + " in use"
-            color: Audio.holders.length === 0 ? Theme.muted : Theme.urgent
-        }
-
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Theme.border
-            color: Theme.edge
-        }
-    }
-
     Column {
         id: column
 
-        // A fixed width, so the wrapped text has its height before the panel is laid out.
-        x: Theme.pad / 2
-        width: root.panelWidth - Theme.pad
-        anchors.top: header.bottom
-        anchors.topMargin: Theme.pad / 2
-        spacing: Theme.pad / 2
+        x: 14
+        y: 18
+        width: root.panelWidth - 28
 
-        Fact {
-            visible: Audio.holders.length === 0
-            text: "No application holds a microphone or a video source."
-            color: Theme.muted
+        // The state is the caption's aside: how many applications hold a source.
+        PanelCaption {
+            text: "capture"
+            aside: Audio.holders.length === 0 ? "idle" : Audio.holders.length + " in use"
+            asideColor: Audio.holders.length === 0 ? Theme.mutedT : Theme.urgT
         }
 
+        PanelEmpty {
+            visible: Audio.holders.length === 0
+            glyph: "\uf070"
+            text: "No application holds a microphone or a video source."
+        }
+
+        // One line per application and source it holds: a solid urgent diamond (it is
+        // live now), the application, what it holds in the urgent tone, and the source
+        // it reads from (elided in the middle), with "(muted)" when that source is muted.
         Repeater {
             model: Audio.holders
 
@@ -89,68 +61,87 @@ FocusScope {
 
                 required property var modelData
 
-                width: column.width
-                height: Theme.fontSize + 2 * Theme.pad
+                readonly property bool muted: line.modelData.what === "microphone" && line.modelData.muted
 
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.bgAlt
+                width: column.width
+                height: 56
+
+                DiamondMark {
+                    x: 20
+                    anchors.verticalCenter: parent.verticalCenter
+                    kind: "solid"
+                    color: Theme.urgent
+                    size: 10
                 }
 
                 RoleText {
                     id: kind
 
                     anchors.right: parent.right
-                    anchors.rightMargin: Theme.pad
-                    anchors.verticalCenter: parent.verticalCenter
+                    // The tracking after the last glyph is empty: pull the ink to the margin.
+                    anchors.rightMargin: 12 - tracking
+                    y: Math.round(17.5 - implicitHeight / 2)
+                    role: "caption"
                     text: root.whatLabel(line.modelData.what)
-                    color: Theme.urgent
+                    color: Theme.urgT
                 }
 
                 RoleText {
-                    id: app
-
-                    anchors.left: parent.left
-                    anchors.leftMargin: Theme.pad
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(implicitWidth, parent.width / 3)
+                    x: 46
+                    y: Math.round(17.5 - implicitHeight / 2)
+                    width: kind.x - 16 - x
+                    role: "value"
                     text: line.modelData.app
                     color: Theme.fg
                     elide: Text.ElideRight
                 }
 
                 RoleText {
-                    anchors.left: app.right
-                    anchors.leftMargin: Theme.pad
-                    anchors.right: kind.left
-                    anchors.rightMargin: Theme.pad
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: line.modelData.from + (line.modelData.what === "microphone" && line.modelData.muted ? "  (muted)" : "")
-                    color: Theme.muted
+                    id: mutedTag
+
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12
+                    y: Math.round(40.25 - implicitHeight / 2)
+                    visible: line.muted
+                    // Jost 13 px: the size of the mockup's second line, one under `note`.
+                    role: "note"
+                    font.pixelSize: 13
+                    text: "(muted)"
+                    color: Theme.mutedT
+                }
+
+                RoleText {
+                    x: 46
+                    y: Math.round(40.25 - implicitHeight / 2)
+                    width: (line.muted ? mutedTag.x : line.width - 12) - 12 - x
+                    role: "note"
+                    font.pixelSize: 13
+                    text: line.modelData.from
+                    color: Theme.mutedT
                     elide: Text.ElideMiddle
                 }
             }
         }
 
+        PanelRule {}
+
         // Separate from the list above: the switch of the default microphone.
-        Fact {
+        PanelNote {
             visible: Audio.hasInput
             text: Audio.inputMuted
                 ? "The default microphone is muted. An application can still hold it open: it hears silence."
                 : "The default microphone is live."
-            color: Audio.inputMuted ? Theme.fg : Theme.muted
+            color: Audio.inputMuted ? Theme.fg2 : Theme.mutedT
         }
 
-        Fact {
+        PanelNote {
             visible: !Audio.hasInput
             text: "No input device."
-            color: Theme.muted
         }
 
         // What this cannot see.
-        Fact {
+        PanelNote {
             text: "Only PipeWire streams are seen here. An application that opens a camera (V4L2) or a sound card (ALSA) device by itself, outside PipeWire, is not listed, and neither is anything that only records what the speakers play."
-            color: Theme.muted
         }
     }
 }

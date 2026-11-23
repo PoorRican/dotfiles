@@ -7,10 +7,12 @@ import qs.deco
 
 // The media drop-down's content: what plays, how far it is, the transport
 // buttons, and, when there is more than one player, the list to choose the one
-// the bar follows from.
+// the bar follows from. It draws no frame of its own: the drop-down's sheet is
+// behind it, and it pads itself (26 px at the sides, 18 at the top, 22 at the
+// bottom).
 //
 //   title, artist, album     of the followed player (MediaPlayers.active)
-//   position bar             only when the player reports position and length;
+//   position line            only when the player reports position and length;
 //                            a click seeks (if the player can)
 //   prev, play/pause, next   disabled when the player cannot
 //   players                  only with two or more; a click follows that one,
@@ -20,9 +22,8 @@ import qs.deco
 // Shift+Left/Right seek 5 s, Up/Down (k/j) follow the previous/next player,
 // `a` follows what plays. Esc is handled by the drop-down.
 //
-// Album art is small and unsmoothed (decoded to 32 px, shown at 64 px with
-// hard pixels) and loads in the background, and only while the drop-down is
-// open.
+// Album art is decoded at twice its size and loads in the background, and only
+// while the drop-down is open.
 FocusScope {
     id: root
 
@@ -40,8 +41,10 @@ FocusScope {
     // Only an http(s) or file URL is fetched.
     readonly property string artUrl: player !== null && /^(file|https?):\/\//.test(player.trackArtUrl) ? player.trackArtUrl : ""
 
-    // The position bar is shown: the player reports both numbers.
+    // The position line is shown: the player reports both numbers.
     readonly property bool timed: player !== null && player.positionSupported && player.lengthSupported && length > 0
+
+    readonly property bool playing: player !== null && player.playbackState === MprisPlaybackState.Playing
 
     // Quickshell works `position` out from the last Position it fetched and the
     // clock, so reading it costs no D-Bus call (Quickshell itself re-fetches
@@ -50,11 +53,15 @@ FocusScope {
     // tick() emits once a second while the drop-down is open and the track plays.
     readonly property real position: player !== null && player.positionSupported ? player.position : 0
 
-    readonly property int artSize: 64
+    readonly property int artSize: 72
     readonly property int step: 5
 
-    implicitWidth: 400
-    implicitHeight: content.implicitHeight + 2 * Theme.pad
+    readonly property int padX: 26
+    readonly property int padTop: 18
+    readonly property int padBottom: 22
+
+    implicitWidth: 440
+    implicitHeight: padTop + content.implicitHeight + padBottom
 
     // Nothing is on screen while the drop-down is closed, so nothing is refreshed.
     function tick(): void {
@@ -126,28 +133,43 @@ FocusScope {
         }
     }
 
-    TextMetrics {
-        id: timeMetrics
+    // The width of a time as long as the track needs, so the line does not move.
+    RoleText {
+        id: timeProbe
 
-        font.family: Theme.fontFamily
-        font.pixelSize: Theme.fontSize
+        visible: false
+        role: "note"
         text: root.length >= 3600 ? "0:00:00" : "0:00"
     }
 
     Column {
         id: content
 
-        x: Theme.pad
-        y: Theme.pad
-        width: parent.width - 2 * Theme.pad
-        spacing: Theme.pad
+        x: root.padX
+        y: root.padTop
+        width: parent.width - 2 * root.padX
+        spacing: 0
 
-        RoleText {
+        // ---- nothing plays ---------------------------------------------------------
+        Row {
             visible: root.player === null
-            width: content.width
-            horizontalAlignment: Text.AlignHCenter
-            text: "nothing playing"
-            color: Theme.muted
+            anchors.horizontalCenter: parent.horizontalCenter
+            height: 64
+            spacing: 14
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                glyph: "\uf001"
+                color: Theme.mutedT
+            }
+
+            RoleText {
+                anchors.verticalCenter: parent.verticalCenter
+                role: "value"
+                font.italic: true
+                text: "Nothing playing"
+                color: Theme.fg2
+            }
         }
 
         // ---- what plays ------------------------------------------------------------
@@ -158,35 +180,45 @@ FocusScope {
             width: content.width
             height: Math.max(root.artUrl !== "" ? root.artSize : 0, info.implicitHeight)
 
-            Rectangle {
+            Item {
                 id: artBox
 
                 visible: root.artUrl !== ""
                 width: root.artSize
                 height: root.artSize
-                color: Theme.bgAlt
-                border.width: Theme.border
-                border.color: Theme.edge
 
-                RoleText {
+                // The plate, and its line over the picture's edge.
+                CutShape {
+                    anchors.fill: parent
+                    cut: 0
+                    fillColor: Theme.ink
+                }
+
+                Icon {
                     anchors.centerIn: parent
                     visible: art.status !== Image.Ready
-                    text: "\uf001"
-                    color: Theme.muted
+                    size: 24
+                    glyph: "\uf001"
+                    color: Theme.mutedT
                 }
 
                 Image {
                     id: art
 
                     anchors.fill: parent
-                    anchors.margins: Theme.border
                     visible: status === Image.Ready
                     asynchronous: true
-                    smooth: false
+                    smooth: true
                     mipmap: false
                     fillMode: Image.PreserveAspectCrop
-                    sourceSize.width: 32
-                    sourceSize.height: 32
+                    sourceSize.width: 2 * root.artSize
+                    sourceSize.height: 2 * root.artSize
+                }
+
+                CutShape {
+                    anchors.fill: parent
+                    cut: 0
+                    frame: "secondary"
                 }
 
                 // Follows the track while the drop-down is open, and keeps the
@@ -203,63 +235,76 @@ FocusScope {
             Column {
                 id: info
 
-                x: artBox.visible ? artBox.width + Theme.pad : 0
+                x: artBox.visible ? artBox.width + 20 : 0
                 width: head.width - x
-                spacing: 2
+                spacing: 4
 
                 RoleText {
                     width: info.width
                     elide: Text.ElideRight
+                    role: "caption"
+                    text: root.player !== null ? root.player.identity + " \u00b7 " + MediaPlayers.stateOf(root.player) : ""
+                    color: root.playing ? Theme.accT : Theme.mutedT
+                }
+
+                RoleText {
+                    width: info.width
+                    elide: Text.ElideRight
+                    role: "subtitle"
+                    font.italic: root.title === ""
                     text: root.title !== "" ? root.title : "(no title)"
-                    color: root.title !== "" ? Theme.accent : Theme.muted
-                    font.bold: true
+                    color: root.title !== "" ? Theme.fg : Theme.mutedT
                 }
 
                 RoleText {
                     visible: root.artist !== ""
                     width: info.width
                     elide: Text.ElideRight
+                    role: "value"
                     text: root.artist
+                    color: Theme.fg2
                 }
 
                 RoleText {
                     visible: root.album !== ""
                     width: info.width
                     elide: Text.ElideRight
+                    role: "note"
                     text: root.album
-                    color: Theme.muted
-                }
-
-                RoleText {
-                    width: info.width
-                    elide: Text.ElideRight
-                    text: root.player !== null ? root.player.identity + " · " + MediaPlayers.stateOf(root.player) : ""
-                    color: Theme.muted
+                    color: Theme.mutedT
                 }
             }
+        }
+
+        Item {
+            visible: root.player !== null
+            width: 1
+            height: 20
         }
 
         // ---- position --------------------------------------------------------------
         Item {
             visible: root.timed
             width: content.width
-            height: Theme.fontSize + 4
+            height: 20
 
             RoleText {
                 id: elapsed
 
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                width: timeMetrics.width
+                width: timeProbe.implicitWidth
                 horizontalAlignment: Text.AlignRight
+                role: "note"
                 text: MediaPlayers.clock(root.position)
+                color: Theme.mutedT
             }
 
             MediaProgress {
                 anchors.left: elapsed.right
                 anchors.right: total.left
-                anchors.leftMargin: Theme.pad
-                anchors.rightMargin: Theme.pad
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
                 anchors.verticalCenter: parent.verticalCenter
                 value: root.length > 0 ? root.position / root.length : 0
                 seekable: root.player !== null && root.player.canSeek
@@ -274,26 +319,34 @@ FocusScope {
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                width: timeMetrics.width
+                width: timeProbe.implicitWidth
+                role: "note"
                 text: MediaPlayers.clock(root.length)
-                color: Theme.muted
+                color: Theme.mutedT
             }
+        }
+
+        Item {
+            visible: root.timed
+            width: 1
+            height: 14
         }
 
         // ---- transport -------------------------------------------------------------
         Item {
             visible: root.player !== null
             width: content.width
-            height: previous.implicitHeight
+            height: previous.height
 
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: Theme.pad
+                spacing: 14
 
                 Button {
                     id: previous
 
-                    width: 56
+                    width: 64
+                    size: "regular"
                     role: "icon"
                     label: MediaPlayers.glyphPrevious
                     enabled: root.player !== null && root.player.canGoPrevious
@@ -301,15 +354,18 @@ FocusScope {
                 }
 
                 Button {
-                    width: 56
+                    width: 64
+                    size: "regular"
                     role: "icon"
-                    label: root.player !== null && root.player.playbackState === MprisPlaybackState.Playing ? MediaPlayers.glyphPause : MediaPlayers.glyphPlay
+                    label: root.playing ? MediaPlayers.glyphPause : MediaPlayers.glyphPlay
+                    toggled: root.playing
                     enabled: root.player !== null && root.player.canTogglePlaying
                     onClicked: MediaPlayers.toggle()
                 }
 
                 Button {
-                    width: 56
+                    width: 64
+                    size: "regular"
                     role: "icon"
                     label: MediaPlayers.glyphNext
                     enabled: root.player !== null && root.player.canGoNext
@@ -319,23 +375,35 @@ FocusScope {
         }
 
         // ---- players ---------------------------------------------------------------
-        Rectangle {
+        Item {
             visible: root.several
-            width: content.width
-            height: Theme.border
-            color: Theme.edge
+            width: 1
+            height: 26
         }
 
         Item {
             visible: root.several
             width: content.width
-            height: auto.implicitHeight
+            height: auto.height
 
             RoleText {
+                id: playersCaption
+
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
+                role: "label"
                 text: "players"
-                color: Theme.muted
+                color: Theme.fg2
+            }
+
+            Rectangle {
+                anchors.left: playersCaption.right
+                anchors.leftMargin: 14
+                anchors.right: auto.left
+                anchors.rightMargin: 14
+                anchors.verticalCenter: parent.verticalCenter
+                height: 1
+                color: Theme.edge
             }
 
             Button {
@@ -348,9 +416,16 @@ FocusScope {
             }
         }
 
+        Item {
+            visible: root.several
+            width: 1
+            height: 8
+        }
+
         Column {
             visible: root.several
-            width: content.width
+            x: -12
+            width: content.width + 24
 
             Repeater {
                 model: root.players
@@ -361,47 +436,70 @@ FocusScope {
                     required property MprisPlayer modelData
 
                     readonly property bool current: entry.modelData === root.player
-                    readonly property color tone: current ? Theme.bg : (rowMouse.containsMouse ? Theme.accent : Theme.fg)
+                    readonly property bool marked: current || rowMouse.containsMouse
+                    readonly property string playState: MediaPlayers.stateOf(entry.modelData)
 
-                    width: content.width
-                    height: Theme.fontSize + Theme.pad
+                    width: parent.width
+                    height: 54
 
-                    Rectangle {
+                    // The row under the pointer, or the player being followed.
+                    Item {
                         anchors.fill: parent
-                        color: entry.current ? Theme.accent : (rowMouse.containsMouse ? Theme.bgAlt : "transparent")
+                        opacity: entry.marked ? 1 : 0
+                        visible: opacity > 0
+
+                        Behavior on opacity {
+                            NumberAnimation {
+                                duration: Theme.durFast
+                                easing.type: Theme.easeOut
+                            }
+                        }
+
+                        CutShape {
+                            anchors.fill: parent
+                            stair: true
+                            fillColor: Theme.acc16
+                        }
+
+                        Rectangle {
+                            x: 0
+                            y: 6
+                            width: 2
+                            height: parent.height - 12
+                            color: Theme.accent
+                        }
                     }
 
-                    RoleText {
-                        id: mark
-
-                        x: Theme.pad / 2
+                    DiamondMark {
+                        x: 20
                         anchors.verticalCenter: parent.verticalCenter
-                        width: Theme.fontSize
-                        text: MediaPlayers.glyphOf(entry.modelData)
-                        color: entry.tone
+                        kind: entry.current ? "solid" : "hollow"
+                        color: entry.current ? Theme.accent : Theme.mutedT
+                        size: 10
+                        lineWidth: 1.3
                     }
 
-                    RoleText {
-                        id: name
-
-                        anchors.left: mark.right
-                        anchors.leftMargin: Theme.pad / 2
+                    Column {
+                        x: 46
+                        width: parent.width - x - 20
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 112
-                        elide: Text.ElideRight
-                        text: entry.modelData.identity
-                        color: entry.tone
-                    }
+                        spacing: 1
 
-                    RoleText {
-                        anchors.left: name.right
-                        anchors.leftMargin: Theme.pad
-                        anchors.right: parent.right
-                        anchors.rightMargin: Theme.pad / 2
-                        anchors.verticalCenter: parent.verticalCenter
-                        elide: Text.ElideRight
-                        text: entry.modelData.trackTitle
-                        color: entry.current ? Theme.bg : Theme.muted
+                        RoleText {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            role: "value"
+                            text: entry.modelData.identity
+                            color: entry.marked ? Theme.fg : Theme.fg2
+                        }
+
+                        RoleText {
+                            width: parent.width
+                            elide: Text.ElideRight
+                            role: "note"
+                            text: entry.playState + (entry.modelData.trackTitle !== "" ? " \u00b7 " + entry.modelData.trackTitle : "")
+                            color: Theme.mutedT
+                        }
                     }
 
                     MouseArea {
@@ -417,11 +515,20 @@ FocusScope {
         }
 
         // ---- keys ------------------------------------------------------------------
+        Item {
+            visible: root.player !== null
+            width: 1
+            height: 22
+        }
+
         RoleText {
             visible: root.player !== null
             width: content.width
-            text: "space play  ←/→ track  shift+←/→ seek" + (root.several ? "\n↑/↓ player  a auto" : "")
-            color: Theme.muted
+            role: "caption"
+            lineHeightMode: Text.ProportionalHeight
+            lineHeight: 1.5
+            text: "space play  \u2190/\u2192 track  shift+\u2190/\u2192 seek" + (root.several ? "\n\u2191/\u2193 player  a auto" : "")
+            color: Theme.mutedT
         }
     }
 }

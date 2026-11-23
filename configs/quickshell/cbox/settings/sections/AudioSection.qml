@@ -13,6 +13,13 @@ import qs.settings
 SettingsSection {
     title: "audio"
 
+    // The page is 527 px wide whatever it holds; see LookSection.
+    implicitWidth: 527
+
+    GroupHeading {
+        text: "output"
+    }
+
     SettingNote {
         text: "Default output: where new streams play. Running streams that follow the default move with it."
     }
@@ -31,9 +38,14 @@ SettingsSection {
         }
     }
 
-    SettingNote {
+    EmptyLine {
         visible: Audio.outputs.length === 0
-        text: "No output device."
+        glyph: "\uf026"
+        text: "No output device"
+    }
+
+    GroupHeading {
+        text: "input"
     }
 
     SettingNote {
@@ -55,13 +67,18 @@ SettingsSection {
         }
     }
 
-    SettingNote {
+    EmptyLine {
         visible: Audio.inputs.length === 0
-        text: "No input device."
+        glyph: "\uf131"
+        text: "No input device"
+    }
+
+    GroupHeading {
+        text: "applications"
     }
 
     SettingNote {
-        text: "Applications: the volume and mute of each running stream."
+        text: "The volume and mute of each running stream."
     }
 
     Repeater {
@@ -78,8 +95,9 @@ SettingsSection {
         }
     }
 
-    SettingNote {
+    EmptyLine {
         visible: Audio.volumeStreams.length === 0
-        text: "No application is playing or recording."
+        glyph: "\uf001"
+        text: "No application is playing or recording"
     }
 }

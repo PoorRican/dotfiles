@@ -7,6 +7,10 @@ import qs.settings
 SettingsSection {
     title: "look"
 
+    // The page is 527 px wide whatever it holds (the drop-down is 720 px with the
+    // section list), so that no long note or row can widen the drop-down.
+    implicitWidth: 527
+
     ChoiceRow {
         label: "theme"
         value: Theme.themeName
@@ -41,6 +45,24 @@ SettingsSection {
 
     SettingNote {
         text: "How dark the glass is. Raise it if text is hard to read over a bright window."
+    }
+
+    ToggleRow {
+        label: "window corner accents"
+        value: Settings.frameAccents
+        onToggled: value => Settings.set("frameAccents", value)
+    }
+
+    ToggleRow {
+        label: "terminal name plates"
+        value: Settings.framePlates
+        onToggled: value => Settings.set("framePlates", value)
+    }
+
+    ToggleRow {
+        label: "cut window corners"
+        value: Settings.frameCuts
+        onToggled: value => Settings.set("frameCuts", value)
     }
 
     ToggleRow {

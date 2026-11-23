@@ -3,9 +3,10 @@ import qs
 import qs.deco
 import qs.settings
 
-// A settings row for one output or input device: its description across the row,
-// a box that is filled for the real default. A click, Enter or Space makes it the
-// default for new streams; running streams pinned to another device stay there.
+// A settings row for one output or input device: its description across the row, a
+// solid diamond and the DEFAULT tag for the real default (the others a hollow
+// diamond). A click, Enter or Space makes it the default for new streams; running
+// streams pinned to another device stay there. The cursor is SettingRow's marked row.
 SettingRow {
     id: root
 
@@ -24,6 +25,10 @@ SettingRow {
             Audio.setDefaultOutput(device);
     }
 
+    // The row is as wide as the page it sits in (SettingRow asks for 440 px).
+    width: parent ? parent.width : implicitWidth
+    implicitHeight: 44
+
     onClicked: pick()
     onActivated: pick()
     onAdjusted: direction => pick()
@@ -33,45 +38,32 @@ SettingRow {
     Item {
         parent: root
         anchors.fill: parent
-        anchors.leftMargin: Theme.pad
-        anchors.rightMargin: Theme.pad
 
-        Rectangle {
-            id: box
-
-            anchors.left: parent.left
+        DiamondMark {
+            x: 16
             anchors.verticalCenter: parent.verticalCenter
-            width: Theme.fontSize + 2
-            height: Theme.fontSize + 2
-            color: root.isDefault ? Theme.accent : "transparent"
-            border.width: Theme.border
-            border.color: root.isDefault || root.marked ? Theme.accent : Theme.edge
-
-            RoleText {
-                anchors.centerIn: parent
-                visible: root.isDefault
-                text: "x"
-                color: Theme.bg
-            }
+            kind: root.isDefault ? "solid" : "hollow"
+            color: root.isDefault ? Theme.accent : Theme.mutedT
+            size: 10
+            lineWidth: 1.3
         }
 
-        RoleText {
+        DefaultTag {
             id: tag
 
             anchors.right: parent.right
+            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            text: root.isDefault ? "default" : ""
-            color: Theme.accent
+            visible: root.isDefault
         }
 
         RoleText {
-            anchors.left: box.right
-            anchors.leftMargin: Theme.pad
-            anchors.right: tag.left
-            anchors.rightMargin: Theme.pad
+            x: 42
             anchors.verticalCenter: parent.verticalCenter
+            width: (tag.visible ? tag.x : parent.width - 12) - 12 - x
+            role: "value"
             text: root.device !== null ? root.device.label : ""
-            color: root.marked ? Theme.accent : (root.isDefault ? Theme.fg : Theme.muted)
+            color: root.isDefault || root.marked ? Theme.fg : Theme.fg2
             elide: Text.ElideMiddle
         }
     }

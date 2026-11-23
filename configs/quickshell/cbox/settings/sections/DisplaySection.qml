@@ -18,6 +18,9 @@ SettingsSection {
 
     title: "display"
 
+    // The page is 527 px wide whatever it holds; see LookSection.
+    implicitWidth: 527
+
     onActiveChanged: {
         if (active) {
             NightLight.refresh();
@@ -25,53 +28,9 @@ SettingsSection {
         }
     }
 
-    // A muted line between rows that turns red when it reports a problem.
-    component Report: Item {
-        id: report
-
-        property alias text: line.text
-        property bool problem: false
-
-        visible: text !== ""
-        implicitWidth: 380
-        implicitHeight: visible ? line.implicitHeight + Theme.pad : 0
-        width: parent ? parent.width : implicitWidth
-
-        RoleText {
-            id: line
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.leftMargin: Theme.pad
-            anchors.rightMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            wrapMode: Text.WordWrap
-            color: report.problem ? Theme.urgent : Theme.muted
-        }
-    }
-
-    component Heading: Item {
-        id: heading
-
-        property alias text: caption.text
-
-        implicitWidth: 380
-        implicitHeight: Theme.fontSize + Theme.pad
-        width: parent ? parent.width : implicitWidth
-
-        RoleText {
-            id: caption
-
-            anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            color: Theme.accent
-        }
-    }
-
     // ---- night light ---------------------------------------------------------------
 
-    Heading {
+    GroupHeading {
         text: "night light"
     }
 
@@ -106,7 +65,7 @@ SettingsSection {
 
     // ---- idle timers -----------------------------------------------------------------
 
-    Heading {
+    GroupHeading {
         text: "idle"
     }
 
@@ -139,6 +98,7 @@ SettingsSection {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             label: IdleTimers.busy ? "working" : "apply"
+            kind: enabled ? "primary" : "quiet"
             enabled: IdleTimers.known && IdleTimers.dirty && !IdleTimers.busy
             onClicked: IdleTimers.apply()
         }
@@ -151,10 +111,11 @@ SettingsSection {
 
         RoleText {
             anchors.right: restore.left
-            anchors.rightMargin: Theme.pad
+            anchors.rightMargin: 14
             anchors.verticalCenter: parent.verticalCenter
+            role: "value"
             text: IdleTimers.known ? IdleTimers.packagedLockMinutes + " / " + IdleTimers.packagedDisplayMinutes + " min" : "unknown"
-            color: Theme.muted
+            color: Theme.mutedT
         }
 
         Button {
