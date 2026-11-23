@@ -1,18 +1,20 @@
-pragma ComponentBehavior: Bound
-
 import QtQuick
 import qs
 import qs.deco
 import qs.windows
 
 // A window drawn inside a tile, at its place and size on the workspace: its
-// snapshot (or its icon, when the compositor gave none), a title strip when
-// there is room, and a border that says what it is.
+// snapshot (or its icon, when the compositor gave none) on a dark plate, a title
+// strip when there is room, and a quiet frame that says what it is.
 //
-//   white + accent   the selected window (Enter goes to it)
-//   accent           under the pointer, or one of the highlighted application's windows
-//   urgent           the window asks for attention
-//   dim accent       the focused window
+//   primary pair       the selected window (Enter goes to it): 2 px accent, 3 px gap,
+//                      1 px accentDim, from the edge (a single 2 px accent line when
+//                      the thumbnail is too small for the pair)
+//   accent line        one of the highlighted application's windows (the rail)
+//   accentDim line     under the pointer
+//   urgent line        the window asks for attention (and a wash of urgent)
+//   accent diamond     the focused window, in the corner
+//   edge line          everything else
 //
 // A click goes to the window. A press that moves past a few pixels is a drag:
 // the tile it is let go over takes the window. The thumbnail only reports the
@@ -43,23 +45,43 @@ Item {
     // Too small for a snapshot: the icon alone.
     readonly property bool compact: width < 72 || height < 44
 
+    // Big enough for the pair (6 px each side) round a snapshot worth looking at.
+    readonly property bool roomy: width >= 110 && height >= 64
+
+    // The finished still, for the dragged window's ghost.
+    readonly property bool hasStill: snapshot.hasStill
+    readonly property url stillSource: snapshot.stillSource
+
     opacity: dragged ? 0.3 : dim ? 0.22 : 1
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.bgAlt
+    Behavior on opacity {
+        NumberAnimation {
+            duration: Theme.durFast
+            easing.type: Theme.easeOut
+        }
     }
 
     WindowSnapshot {
+        id: snapshot
+
         anchors.fill: parent
-        anchors.margins: Theme.border
+        anchors.margins: 1
         visible: !root.compact
         win: root.win
         active: root.capture && !root.compact
         priority: root.priority
         maxWidth: Math.max(64, Math.min(480, Math.ceil(root.width)))
         showTitle: false
+        showPending: false
         iconSize: Math.min(32, Math.round(Math.min(root.width, root.height) / 2))
+    }
+
+    // The window is too small for a snapshot: the plate and its icon.
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        visible: root.compact
+        color: Theme.bg
     }
 
     AppIcon {
@@ -67,61 +89,61 @@ Item {
         visible: root.compact
         icon: root.win.app.icon
         name: root.win.app.name
-        size: Math.max(8, Math.min(root.width, root.height) - 2 * Theme.border - 2)
+        size: Math.max(8, Math.min(root.width, root.height) - 6)
     }
 
     // The title, when the window is big enough to carry one.
     Rectangle {
         visible: !root.compact && root.height >= 80 && root.width >= 100
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.margins: Theme.border
-        height: label.implicitHeight + 4
-        color: Theme.bg
-        opacity: 0.85
+        x: 1
+        width: root.width - 2
+        y: root.height - 1 - height
+        height: label.implicitHeight + 6
+        color: Theme.alpha(Theme.ink, 0.88)
 
         RoleText {
             id: label
 
             anchors.fill: parent
-            anchors.leftMargin: 4
-            anchors.rightMargin: 4
+            anchors.leftMargin: 8
+            anchors.rightMargin: 8
             verticalAlignment: Text.AlignVCenter
+            role: "note"
             text: root.win.title !== "" ? root.win.title : root.win.app.name
-            font.pixelSize: Theme.fontSize - 2
+            color: root.selected ? Theme.fg : Theme.fg2
             elide: Text.ElideRight
         }
     }
 
-    // The focused window.
+    // A window that asks for attention: the urgent wash over the plate.
     Rectangle {
-        visible: root.win.activated
-        x: Theme.border
-        y: Theme.border
-        width: 6
-        height: 6
+        anchors.fill: parent
+        visible: root.win.urgent
+        color: Theme.urg14
+    }
+
+    // The focused window.
+    DiamondMark {
+        visible: root.win.activated && !root.compact
+        x: 8
+        y: 8
+        kind: "solid"
+        size: 8
         color: Theme.accent
     }
 
-    Rectangle {
+    // The frame. A selected window takes the pair (its thick line alone when the
+    // thumbnail is too small for both); the rest one line.
+    CutShape {
         anchors.fill: parent
-        color: "transparent"
-        border.width: Theme.border
-        border.color: root.selected ? Theme.fg
-            : root.win.urgent ? Theme.urgent
-            : root.hot || root.marked ? Theme.accent
-            : root.win.activated ? Theme.accentDim
+        cut: 0
+        frame: root.selected ? "primary" : "secondary"
+        rim: false
+        dimColor: root.roomy ? Theme.accentDim : "transparent"
+        lineColor: root.win.urgent ? Theme.urgent
+            : root.marked ? Theme.accent
+            : root.hot || root.win.activated ? Theme.accentDim
             : Theme.edge
-    }
-
-    Rectangle {
-        visible: root.selected
-        anchors.fill: parent
-        anchors.margins: Theme.border
-        color: "transparent"
-        border.width: Theme.border
-        border.color: Theme.accent
     }
 
     MouseArea {

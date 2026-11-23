@@ -42,6 +42,12 @@ Item {
     // Show the title under the icon while there is no snapshot.
     property bool showTitle: true
 
+    // Show the three rising diamonds while a capture is on its way. A view with many
+    // small snapshots turns this off, so that it does not flicker with them.
+    property bool showPending: true
+
+    readonly property bool pending: phase === "queued" || phase === "capturing" || phase === "grabbing"
+
     property int iconSize: 32
 
     property int timeoutMs: 1200
@@ -56,6 +62,11 @@ Item {
     property bool holdsSlot: false
 
     readonly property bool hasImage: thumb.status === Image.Ready || (loader.item !== null && loader.item.hasContent)
+
+    // The finished still, for a view that shows the window a second time (the
+    // overview's dragged window): its source while `hasStill`.
+    readonly property bool hasStill: thumb.status === Image.Ready
+    readonly property url stillSource: thumb.source
 
     clip: true
 
@@ -122,15 +133,20 @@ Item {
     // The grab result is held so its image does not go away under the Image.
     property var _grab: null
 
+    // The plate the frame sits on: the window's own colour, ink dark. The caller
+    // draws the line around it.
     Rectangle {
         anchors.fill: parent
-        color: Theme.bgAlt
+        color: Theme.bg
     }
 
+    // While there is no frame: the application's icon, quiet, and while a capture
+    // is still on its way three rising diamonds (the look's "working" mark). A window
+    // the compositor gave nothing for keeps the icon alone.
     Column {
         anchors.centerIn: parent
         width: parent.width - 2 * Theme.pad
-        spacing: Theme.pad / 2
+        spacing: Theme.pad
         visible: !root.hasImage
 
         AppIcon {
@@ -138,13 +154,23 @@ Item {
             icon: root.win.app.icon
             name: root.win.app.name
             size: Math.min(root.iconSize, Math.max(12, root.height - 2 * Theme.pad))
+            opacity: root.pending ? 0.5 : 0.85
+        }
+
+        DiamondMark {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.showPending && root.pending && root.height > root.iconSize + 4 * Theme.pad
+            kind: "rising"
+            size: 6
+            color: Theme.mutedT
         }
 
         RoleText {
             visible: root.showTitle && root.height > root.iconSize + 3 * Theme.fontSize
             width: parent.width
+            role: "note"
             text: root.win.title !== "" ? root.win.title : root.win.app.name
-            color: Theme.fg
+            color: Theme.fg2
             elide: Text.ElideRight
             wrapMode: Text.Wrap
             maximumLineCount: 2

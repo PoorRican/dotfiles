@@ -3,8 +3,17 @@ import qs
 import qs.deco
 import qs.windows
 
-// One window in the switcher: its snapshot (or its icon, when the compositor
-// gave none), then its application icon, title and place.
+// One window in the switcher, drawn like the style board's card (r2 components
+// board, section 05): an 8 px notched card with the window's snapshot on a dark
+// plate, the application's name in tracked capitals under it, and the title. The
+// plate is 2:1 and 20 px from the card's edge, the text 20 px under the plate.
+//
+// The card draws its own fill and its secondary line. The primary pair of the
+// selected card is not here: SwitcherView draws one frame for the whole row and
+// slides it from card to card, so this card only lifts its fill, takes its line
+// away (the pair replaces it), brightens its name and title and puts an accentDim
+// line round the plate. A window that asks for attention takes the urgent line
+// and the urgent wash instead of the edge line.
 Item {
     id: root
 
@@ -20,82 +29,138 @@ Item {
 
     signal clicked
 
-    readonly property int pad: Theme.border + 4
+    readonly property int pad: 20
+    readonly property bool hovered: mouse.containsMouse
+    readonly property bool urgent: root.win.urgent
 
-    Rectangle {
+    // Where the window is: its workspace's number, or the scratchpad's name.
+    readonly property string place: root.win.special ? root.win.specialName : String(root.win.wsId)
+
+    // The card's fill, without the selection.
+    readonly property color plain: Theme.alpha(Theme.ink, 0.70)
+
+    CutShape {
         anchors.fill: parent
-        color: root.selected ? Theme.bgAlt : Theme.bg
-        border.width: Theme.border
-        border.color: root.selected ? Theme.accent : Theme.edge
+        cut: Theme.cutSmall
+        fillColor: root.urgent ? Qt.tint(root.plain, Theme.urg14) : (root.selected ? Theme.alpha(Theme.bgAlt, 0.55) : root.plain)
+
+        Behavior on fillColor {
+            ColorAnimation {
+                duration: Theme.durBase
+            }
+        }
     }
 
-    WindowSnapshot {
-        id: snapshot
+    // The secondary line: gone from the selected card, where the pair takes over.
+    CutShape {
+        anchors.fill: parent
+        cut: Theme.cutSmall
+        frame: "secondary"
+        lineColor: root.urgent ? Theme.urgent : (root.hovered ? Theme.accentDim : Theme.edge)
+        opacity: root.selected ? 0 : 1
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: Theme.durBase
+                easing.type: Theme.easeInOut
+            }
+        }
+    }
+
+    // The snapshot plate and its line.
+    Item {
+        id: plate
 
         x: root.pad
         y: root.pad
         width: root.width - 2 * root.pad
-        height: root.height - 2 * root.pad - footer.height - Theme.pad / 2
-        win: root.win
-        active: root.wanted
-        priority: root.priority
-        maxWidth: 480
-        iconSize: 48
-    }
+        height: Math.round(width / 2)
 
-    Item {
-        id: footer
-
-        x: root.pad
-        y: root.height - root.pad - height
-        width: root.width - 2 * root.pad
-        height: Math.max(label.implicitHeight, 20)
-
-        AppIcon {
-            id: icon
-
-            anchors.verticalCenter: parent.verticalCenter
-            icon: root.win.app.icon
-            name: root.win.app.name
-            size: 20
+        WindowSnapshot {
+            anchors.fill: parent
+            win: root.win
+            active: root.wanted
+            priority: root.priority
+            maxWidth: 520
+            iconSize: 56
+            showTitle: false
         }
 
-        // Where the window is: a workspace number, or the scratchpad's name.
+        CutShape {
+            anchors.fill: parent
+            cut: 0
+            frame: "secondary"
+            lineColor: root.selected ? Theme.accentDim : Theme.edge
+
+            Behavior on lineColor {
+                ColorAnimation {
+                    duration: Theme.durBase
+                }
+            }
+        }
+    }
+
+    // The application's name, and where its window is.
+    Item {
+        id: caption
+
+        x: root.pad
+        y: plate.y + plate.height + 20
+        width: plate.width
+        height: appName.implicitHeight
+
         RoleText {
             id: place
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            text: root.win.special ? root.win.specialName : String(root.win.wsId)
-            color: root.win.special ? Theme.accentDim : Theme.muted
+            width: Math.min(implicitWidth, caption.width * 0.4)
+            role: "caption"
+            text: root.place
+            color: Theme.mutedT
+            elide: Text.ElideRight
         }
 
         RoleText {
-            id: label
+            id: appName
 
-            anchors.left: icon.right
-            anchors.leftMargin: Theme.pad / 2
+            anchors.left: parent.left
             anchors.right: place.left
-            anchors.rightMargin: Theme.pad / 2
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.win.title !== "" ? root.win.title : root.win.app.name
-            color: root.selected ? Theme.accent : Theme.fg
+            anchors.rightMargin: Theme.pad
+            role: "heading"
+            text: root.win.app.name
+            color: root.selected ? Theme.accT : (root.urgent ? Theme.urgT : Theme.fg2)
             elide: Text.ElideRight
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: Theme.durBase
+                }
+            }
         }
     }
 
-    // Urgent windows carry a dark-on-urgent corner mark.
-    Rectangle {
-        visible: root.win.urgent
-        x: root.width - width - root.pad
-        y: root.pad
-        width: Theme.fontSize
-        height: width
-        color: Theme.urgent
+    RoleText {
+        x: root.pad
+        y: caption.y + caption.height + 10
+        width: plate.width
+        role: "subtitle"
+        text: root.win.title !== "" ? root.win.title : root.win.app.name
+        color: root.selected ? Theme.fg : Theme.fg2
+        elide: Text.ElideRight
+
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.durBase
+            }
+        }
     }
 
     MouseArea {
+        id: mouse
+
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: root.clicked()
     }

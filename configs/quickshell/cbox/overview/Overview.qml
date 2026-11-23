@@ -35,6 +35,47 @@ Scope {
 
     property bool open: false
 
+    // How far the overview has come in, 0 to 1: the glass fades in and the
+    // content rises a few pixels over Theme.durSlow; it all fades out over
+    // Theme.durFast when the overview goes. Nothing waits for it: the keys, the
+    // focus and the switch itself are done by the time it starts to fade.
+    // Zero-length while the CRT look is on.
+    property real presence: 0
+
+    // The surface is mapped: the overview is open, or it is still fading out.
+    readonly property bool onScreen: open || presence > 0
+
+    onOpenChanged: {
+        if (open) {
+            fadeOut.stop();
+            fadeIn.restart();
+        } else {
+            fadeIn.stop();
+            fadeOut.restart();
+        }
+    }
+
+    NumberAnimation {
+        id: fadeIn
+
+        target: root
+        property: "presence"
+        from: 0
+        to: 1
+        duration: Theme.durSlow
+        easing.type: Theme.easeOut
+    }
+
+    NumberAnimation {
+        id: fadeOut
+
+        target: root
+        property: "presence"
+        to: 0
+        duration: Theme.durFast
+        easing.type: Theme.easeOut
+    }
+
     // What the overview is doing (filter, selection, rail, drag).
     readonly property alias st: model
 
@@ -207,7 +248,7 @@ Scope {
 
         screen: Desktop.screen
         // Stays mapped while the close ghost decays.
-        visible: root.open || crt.alive
+        visible: root.onScreen || crt.alive
         anchors {
             top: true
             left: true
@@ -233,17 +274,18 @@ Scope {
                 id: crt
 
                 anchors.fill: parent
-                shown: root.open
+                shown: root.onScreen
                 grid: true
 
                 Loader {
                     id: loader
 
                     anchors.fill: parent
-                    active: root.open || crt.alive
+                    active: root.onScreen || crt.alive
 
                     sourceComponent: OverviewView {
                         st: root.st
+                        presence: root.presence
                     }
                 }
             }

@@ -6,43 +6,63 @@ import qs
 import qs.deco
 import qs.windows
 
-// What the overview shows, top to bottom: the filter line, workspaces 1 to 10
-// as tiles (two rows of five), a row of scratchpad tiles with a "new
-// scratchpad" tile at its end, and the app rail. Windows are drawn on their
-// tiles; a click goes to one, a drag moves it to another tile.
+// What the overview shows, on one sheet of glass that covers the whole screen
+// (square, no line: it touches every edge): the filter line, workspaces 1 to 10
+// as tiles (two rows of five), a row of scratchpad tiles with a "new scratchpad"
+// tile at its end, and the app rail, each under a quiet heading. Windows are drawn
+// on their tiles; a click goes to one, a drag moves it to another tile.
+//
+// Large quiet planes and type: nothing here is ornament. The selection (the
+// selected window's pair, the accent on the workspace you are on) is the only
+// colour that is not edge or ink.
 //
 // This item also turns pointer positions into tiles (a drop) and finds the
 // nearest window in a direction (the arrow keys), because only it knows where
 // everything is drawn.
+//
+// The sheet comes in with `presence` 0 to 1: the glass fades in and the content
+// rises a few pixels.
 Item {
     id: root
 
     // The OverviewState.
     required property var st
 
+    // How far the overview has come in; Overview animates it.
+    property real presence: 1
+
+    // How far the content rises while it comes in, px.
+    readonly property int rise: 14
+
     // ---- layout -----------------------------------------------------------------------
 
-    readonly property real margin: 48
+    readonly property real margin: 56
     readonly property real gap: 16
     readonly property int cols: 5
-    readonly property real sectionGap: 22
-    readonly property real headerHeight: Theme.fontSize + 2 * Theme.pad
-    readonly property real labelHeight: Theme.fontSize + Theme.pad
-    readonly property real railHeight: 104
+    readonly property real sectionGap: 28
+    readonly property real headerHeight: 48
+    // A section's heading and the space under it.
+    readonly property real headingHeight: 40
+    readonly property real railEntryHeight: 112
 
     // Width over height of the monitor the tiles stand for.
     readonly property real aspect: Desktop.screen && Desktop.screen.height > 0 ? Desktop.screen.width / Desktop.screen.height : 16 / 9
 
+    // A tile's chrome around its plate: the margin each side, and the header.
+    readonly property real tilePad: 12
+    readonly property real tileChrome: 2 * tilePad + 52
+    readonly property real scratchChrome: 2 * tilePad + 36
+
     // The scratchpad tiles and the "new" tile share the row.
     readonly property int scratchCount: st.scratchpads.length + 1
-    readonly property real scratchWidth: Math.max(140, Math.min(380, (width - 2 * margin - (scratchCount - 1) * gap) / scratchCount))
-    readonly property real scratchHeight: scratchWidth / aspect + labelHeight
+    readonly property real scratchWidth: Math.floor(Math.max(180, Math.min(380, (width - 2 * margin - (scratchCount - 1) * gap) / scratchCount)))
+    readonly property real scratchHeight: Math.round((scratchWidth - 2 * tilePad) / aspect + scratchChrome)
 
     // What is left for the grid of workspaces.
-    readonly property real gridRoom: height - 2 * margin - headerHeight - railHeight - labelHeight - scratchHeight - 3 * sectionGap
+    readonly property real gridRoom: height - 2 * margin - headerHeight - 3 * headingHeight - 3 * sectionGap - railEntryHeight - scratchHeight
 
-    readonly property real tileWidth: Math.max(120, Math.min((width - 2 * margin - (cols - 1) * gap) / cols, ((gridRoom - gap) / 2 - labelHeight) * aspect))
-    readonly property real tileHeight: tileWidth / aspect + labelHeight
+    readonly property real tileWidth: Math.floor(Math.max(120, Math.min((width - 2 * margin - (cols - 1) * gap) / cols, ((gridRoom - gap) / 2 - tileChrome) * aspect + 2 * tilePad)))
+    readonly property real tileHeight: Math.round((tileWidth - 2 * tilePad) / aspect + tileChrome)
     readonly property real gridWidth: cols * tileWidth + (cols - 1) * gap
 
     // ---- where things are drawn ----------------------------------------------------------
@@ -164,12 +184,19 @@ Item {
             st.drop(win, tile.place);
     }
 
-    // ---- content -----------------------------------------------------------------------------------
+    // ---- the glass -----------------------------------------------------------------------------------
 
-    Rectangle {
+    // One sheet over the whole screen: every edge is a screen edge, so the corners
+    // are square and no line runs along them; the compositor blurs the desktop
+    // behind it. The glass is there well before the content has finished coming in.
+    GlassSheet {
         anchors.fill: parent
-        color: Theme.bg
-        opacity: 0.94
+        // A touch denser than a floating sheet: this one is behind a whole screen of small type.
+        tint: Theme.glassScrim
+        attached: "top right bottom left"
+        shadow: false
+        frame: "none"
+        opacity: Math.min(1, root.presence / 0.4)
     }
 
     // A click on the background closes.
@@ -178,71 +205,151 @@ Item {
         onClicked: root.st.closeRequested()
     }
 
+    // ---- content -----------------------------------------------------------------------------------
+
     Column {
-        anchors.centerIn: parent
+        id: content
+
+        x: Math.round((root.width - width) / 2)
+        y: Math.round((root.height - height) / 2 + (1 - root.presence) * root.rise)
+        opacity: root.presence
         spacing: root.sectionGap
 
-        // The filter line.
+        // The filter line: the title, or what has been typed, and the keys.
         Item {
             width: root.gridWidth
             height: root.headerHeight
 
             RoleText {
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.st.filtering || root.st.typing ? "/ " + root.st.filter + "\u2588" : "OVERVIEW"
-                color: Theme.accent
+                visible: !root.st.filtering && !root.st.typing
+                role: "heading"
+                text: "overview"
+                color: Theme.accT
+            }
+
+            // What is being typed: a recessed field with the accent line (it has the keys).
+            Item {
+                id: field
+
+                visible: root.st.filtering || root.st.typing
+                anchors.verticalCenter: parent.verticalCenter
+                width: 520
+                height: 44
+
+                CutShape {
+                    anchors.fill: parent
+                    cut: Theme.cutSmall
+                    fillColor: Theme.ink
+                    frame: "secondary"
+                    lineColor: Theme.accent
+                }
+
+                RoleText {
+                    id: slash
+
+                    x: 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    role: "value"
+                    text: "/"
+                    color: Theme.mutedT
+                }
+
+                RoleText {
+                    id: typed
+
+                    x: slash.x + slash.width + 10
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, field.width - x - 32)
+                    role: "value"
+                    text: root.st.filter
+                    color: Theme.fg
+                    elide: Text.ElideLeft
+                }
+
+                // The caret.
+                Rectangle {
+                    x: typed.x + typed.width + 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 2
+                    height: 22
+                    color: Theme.accent
+                }
+
+                // Nothing typed yet (after `/`).
+                RoleText {
+                    x: typed.x + 16
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: root.st.filter === ""
+                    role: "note"
+                    text: "title or application"
+                    color: Theme.mutedT
+                }
             }
 
             RoleText {
+                anchors.left: field.right
+                anchors.leftMargin: 24
                 anchors.verticalCenter: parent.verticalCenter
-                x: 220
                 visible: root.st.filtering
-                text: root.st.selectable.length === 1 ? "1 match" : root.st.selectable.length + " matches"
-                color: root.st.selectable.length > 0 ? Theme.muted : Theme.urgent
+                role: "label"
+                text: root.st.selectable.length === 0 ? "no matches" : (root.st.selectable.length === 1 ? "1 match" : root.st.selectable.length + " matches")
+                color: root.st.selectable.length > 0 ? Theme.accT : Theme.urgT
             }
 
             RoleText {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "type: filter   arrows: select   Enter: go   1-9: apps   drag: move   Esc: close"
-                color: Theme.muted
+                role: "caption"
+                text: "type: filter    arrows: select    enter: go    1-9: apps    drag: move    esc: close"
+                color: Theme.mutedT
             }
         }
 
         // Workspaces 1 to 10.
-        Grid {
-            columns: root.cols
-            columnSpacing: root.gap
-            rowSpacing: root.gap
+        Column {
+            spacing: 0
 
-            Repeater {
-                model: 10
+            SectionHeading {
+                width: root.gridWidth
+                height: root.headingHeight
+                text: "workspaces"
+            }
 
-                delegate: WorkspaceTile {
-                    id: tile
+            Grid {
+                columns: root.cols
+                columnSpacing: root.gap
+                rowSpacing: root.gap
 
-                    required property int index
+                Repeater {
+                    model: 10
 
-                    readonly property int id: index + 1
+                    delegate: WorkspaceTile {
+                        id: tile
 
-                    st: root.st
-                    place: "ws:" + id
-                    label: String(id % 10)
-                    windows: root.st.windows.filter(w => !w.special && w.wsId === id)
-                    current: Windows.currentWorkspace === id
-                    priorityBase: index * 20
-                    width: root.tileWidth
-                    height: root.tileHeight
+                        required property int index
 
-                    onActivated: root.st.goToWorkspace(id)
-                    onWindowClicked: win => root.st.goTo(win)
-                    onWindowDragged: (win, sx, sy) => root.dragMoved(win, sx, sy)
-                    onWindowDropped: (win, sx, sy) => root.dragDropped(win, sx, sy)
-                    onThumbCreated: (address, item) => root.addThumb(address, item)
-                    onThumbDestroyed: (address, item) => root.removeThumb(address, item)
+                        readonly property int id: index + 1
 
-                    Component.onCompleted: root.addTile(tile)
-                    Component.onDestruction: root.removeTile(tile)
+                        st: root.st
+                        place: "ws:" + id
+                        label: String(id % 10)
+                        windows: root.st.windows.filter(w => !w.special && w.wsId === id)
+                        current: Windows.currentWorkspace === id
+                        priorityBase: index * 20
+                        width: root.tileWidth
+                        height: root.tileHeight
+
+                        onActivated: root.st.goToWorkspace(id)
+                        onWindowClicked: win => root.st.goTo(win)
+                        onWindowDragged: (win, sx, sy) => root.dragMoved(win, sx, sy)
+                        onWindowDropped: (win, sx, sy) => root.dragDropped(win, sx, sy)
+                        onThumbCreated: (address, item) => root.addThumb(address, item)
+                        onThumbDestroyed: (address, item) => root.removeThumb(address, item)
+
+                        Component.onCompleted: root.addTile(tile)
+                        Component.onDestruction: root.removeTile(tile)
+                    }
                 }
             }
         }
@@ -250,6 +357,12 @@ Item {
         // Scratchpads.
         Column {
             spacing: 0
+
+            SectionHeading {
+                width: root.gridWidth
+                height: root.headingHeight
+                text: "scratchpads"
+            }
 
             Row {
                 spacing: root.gap
@@ -299,22 +412,19 @@ Item {
         }
 
         // The app rail.
-        Item {
-            width: root.gridWidth
-            height: root.railHeight + root.labelHeight
+        Column {
+            spacing: 0
 
-            RoleText {
-                text: "APPS"
-                color: Theme.accentDim
-                height: root.labelHeight
-                verticalAlignment: Text.AlignVCenter
+            SectionHeading {
+                width: root.gridWidth
+                height: root.headingHeight
+                text: "apps"
             }
 
             Row {
                 id: railRow
 
-                y: root.labelHeight
-                spacing: Theme.pad
+                spacing: 12
 
                 Repeater {
                     model: root.st.rail
@@ -326,7 +436,7 @@ Item {
                         entry: modelData
                         number: index + 1
                         st: root.st
-                        height: root.railHeight
+                        height: root.railEntryHeight
 
                         onActivated: root.st.activateRail(index)
                         onPinToggled: Apps.togglePin(modelData)
@@ -336,37 +446,75 @@ Item {
         }
     }
 
-    // The window being dragged follows the pointer.
-    Rectangle {
+    // ---- the window being dragged ---------------------------------------------------------------------
+
+    // It lifts off its tile and follows the pointer: a small card with the window's
+    // snapshot, a shadow and the primary pair. The tile it was taken from keeps a
+    // faint copy (WindowThumb dims the dragged window).
+    GlassSheet {
+        id: ghost
+
+        readonly property var source: root.dragWin !== null ? root.thumbs[root.dragWin.address] : undefined
+        readonly property bool still: source !== undefined && source.hasStill
+
         visible: root.dragWin !== null
-        x: root.dragX + 12
-        y: root.dragY + 12
+        x: Math.round(Math.min(root.dragX + 18, root.width - width - 24))
+        y: Math.round(Math.min(root.dragY + 18, root.height - height - 24))
         z: 1000
-        width: Math.min(280, ghost.implicitWidth + 3 * Theme.pad + 24)
-        height: 28
-        color: Theme.bgAlt
-        border.width: Theme.border
-        border.color: Theme.accent
+        width: 260
+        height: 14 + plate.height + 10 + dragTitle.height + 14
+        cut: Theme.cutSmall
+        elevation: 2
+        frame: "primary"
+        rim: false
 
-        AppIcon {
-            id: ghostIcon
+        Item {
+            id: plate
 
-            x: Theme.pad / 2
-            anchors.verticalCenter: parent.verticalCenter
-            icon: root.dragWin !== null ? root.dragWin.app.icon : ""
-            name: root.dragWin !== null ? root.dragWin.app.name : ""
-            size: 20
+            x: 14
+            y: 14
+            width: ghost.width - 28
+            height: 120
+
+            Rectangle {
+                anchors.fill: parent
+                color: Theme.bg
+            }
+
+            Image {
+                anchors.fill: parent
+                visible: ghost.still
+                source: ghost.still ? ghost.source.stillSource : ""
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                cache: false
+            }
+
+            AppIcon {
+                anchors.centerIn: parent
+                visible: !ghost.still
+                icon: root.dragWin !== null ? root.dragWin.app.icon : ""
+                name: root.dragWin !== null ? root.dragWin.app.name : ""
+                size: 40
+            }
+
+            CutShape {
+                anchors.fill: parent
+                cut: 0
+                frame: "secondary"
+                lineColor: Theme.accentDim
+            }
         }
 
         RoleText {
-            id: ghost
+            id: dragTitle
 
-            anchors.left: ghostIcon.right
-            anchors.leftMargin: Theme.pad / 2
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.pad / 2
-            anchors.verticalCenter: parent.verticalCenter
+            x: 14
+            y: plate.y + plate.height + 10
+            width: ghost.width - 28
+            role: "value"
             text: root.dragWin !== null ? (root.dragWin.title !== "" ? root.dragWin.title : root.dragWin.app.name) : ""
+            color: Theme.fg
             elide: Text.ElideRight
         }
     }

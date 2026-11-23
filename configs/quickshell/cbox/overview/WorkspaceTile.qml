@@ -6,11 +6,18 @@ import qs
 import qs.deco
 import qs.windows
 
-// One workspace, or one scratchpad: a label above a rectangle that stands for
-// the monitor, with each window of it drawn where it is and as big as it is
-// (relative to the monitor). A click on the rectangle (not on a window) goes
-// to the workspace, or toggles the scratchpad; a window dropped on it moves
-// there.
+// One workspace, or one scratchpad: an 8 px notched card with a header (the
+// workspace's numeral in Poiret One, or the scratchpad's name, and how many
+// windows are on it) above a recessed plate that stands for the monitor, with each
+// window of it drawn where it is and as big as it is (relative to the monitor). A
+// click on the card (not on a window) goes to the workspace, or toggles the
+// scratchpad; a window dropped on it moves there.
+//
+//   at rest        faint ink fill, one edge line
+//   the workspace  numeral and line in the accent: you are here
+//   under pointer  accentDim line
+//   hot            a window is being dragged over it and it will take it: lifted fill, accent line
+//   empty          the numeral and the plate go quiet, nothing else is drawn
 //
 // A workspace whose windows reach past the monitor's edges (the scrolling layout
 // keeps columns off screen) is drawn smaller, so that the monitor's own outline
@@ -35,7 +42,7 @@ Item {
     // The workspace is the focused one.
     property bool current: false
 
-    // A scratchpad nobody can see: label drawn in the dim accent.
+    // Nothing on it.
     property bool empty: windows.length === 0
 
     // Size of the monitor the window rectangles are relative to, in layout px.
@@ -45,11 +52,17 @@ Item {
     // First capture rank of this tile's windows (earlier tiles capture first).
     property int priorityBase: 0
 
-    readonly property real labelHeight: Theme.fontSize + Theme.pad
-    readonly property real portW: width
-    readonly property real portH: Math.max(1, height - labelHeight)
+    // Inside the card: the margin, and the header's height (the numeral is tall).
+    readonly property int pad: 12
+    readonly property int headerHeight: kind === "scratchpad" ? 36 : 52
+    readonly property real portX: pad
+    readonly property real portY: pad + headerHeight
+    readonly property real portW: Math.max(1, width - 2 * pad)
+    readonly property real portH: Math.max(1, height - portY - pad)
 
-    readonly property bool hot: st.dropTarget === place && st.dragging !== ""
+    // A window is being dragged over it and it will take it: not the tile the window is already on.
+    readonly property bool hot: st.dropTarget === place && st.dragging !== "" && !windows.some(w => w.address === st.dragging)
+    readonly property bool hovered: hover.hovered && st.dragging === ""
 
     signal activated
     signal windowClicked(var win)
@@ -81,38 +94,93 @@ Item {
     // The monitor's outline is drawn when the windows made the drawing shrink.
     readonly property bool overflows: bounds.x0 < 0 || bounds.y0 < 0 || bounds.x1 > viewW || bounds.y1 > viewH
 
-    // ---- label -------------------------------------------------------------------------
+    HoverHandler {
+        id: hover
+    }
+
+    // The card.
+    CutShape {
+        anchors.fill: parent
+        cut: Theme.cutSmall
+        fillColor: root.hot ? Theme.alpha(Theme.bgAlt, 0.55) : Theme.alpha(Theme.ink, root.empty && !root.current ? 0.45 : 0.70)
+
+        Behavior on fillColor {
+            ColorAnimation {
+                duration: Theme.durFast
+            }
+        }
+    }
+
+    CutShape {
+        anchors.fill: parent
+        cut: Theme.cutSmall
+        frame: "secondary"
+        lineColor: root.hot ? Theme.accent
+            : root.hovered || root.current ? Theme.accentDim
+            : root.empty ? Theme.alpha(Theme.edge, 0.6)
+            : Theme.edge
+
+        Behavior on lineColor {
+            ColorAnimation {
+                duration: Theme.durFast
+            }
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.activated()
+    }
+
+    // ---- header ---------------------------------------------------------------------------
 
     Item {
         id: header
 
-        width: root.width
-        height: root.labelHeight
+        x: root.pad + 4
+        y: root.pad
+        width: root.width - 2 * root.pad - 8
+        height: root.headerHeight
 
+        // A workspace is its numeral; a scratchpad its name.
         RoleText {
             id: title
 
             anchors.verticalCenter: parent.verticalCenter
+            // Poiret One sits high in its line box; a pixel or two down makes it look centred.
+            anchors.verticalCenterOffset: root.kind === "scratchpad" ? 0 : 2
+            role: root.kind === "scratchpad" ? "title" : "numeral"
             text: root.label
-            color: root.current ? Theme.accent : root.hot ? Theme.accent : root.kind === "scratchpad" ? Theme.accentDim : Theme.fg
+            color: root.hot || root.current ? Theme.accT
+                : root.kind === "scratchpad" ? Theme.fg2
+                : root.empty ? Theme.mutedT
+                : Theme.fg
+            width: Math.min(implicitWidth, parent.width - (count.visible ? count.width + 16 : (forget.visible ? forget.width + 16 : 0)))
+            elide: Text.ElideRight
         }
 
         RoleText {
-            anchors.left: title.right
-            anchors.leftMargin: Theme.pad
+            id: count
+
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.windows.length > 0
+            role: "caption"
             text: root.windows.length === 1 ? "1 window" : root.windows.length + " windows"
-            color: Theme.muted
+            color: Theme.mutedT
         }
 
         // Forget an empty scratchpad.
         RoleText {
+            id: forget
+
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             visible: root.kind === "scratchpad" && root.empty && root.label !== "magic"
+            role: "title"
             text: "\u00d7"
-            color: forgetMouse.containsMouse ? Theme.urgent : Theme.muted
+            color: forgetMouse.containsMouse ? Theme.urgT : Theme.mutedT
 
             MouseArea {
                 id: forgetMouse
@@ -128,34 +196,30 @@ Item {
 
     // ---- the monitor -----------------------------------------------------------------------
 
-    Rectangle {
+    Item {
         id: port
 
-        y: root.labelHeight
+        x: root.portX
+        y: root.portY
         width: root.portW
         height: root.portH
         clip: true
-        color: root.hot ? Theme.bgAlt : Theme.bg
-        border.width: Theme.border
-        border.color: root.hot ? Theme.accent : root.current ? Theme.accentDim : Theme.edge
 
-        // The monitor, when windows lie outside it.
         Rectangle {
-            visible: root.overflows
-            x: root.offsetX
-            y: root.offsetY
-            width: root.viewW * root.scale
-            height: root.viewH * root.scale
-            color: "transparent"
-            border.width: 1
-            border.color: Theme.edge
+            anchors.fill: parent
+            color: root.hot ? Theme.bgAlt : Theme.alpha(Theme.ink, root.empty ? 0.5 : 1)
         }
 
-        MouseArea {
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.activated()
+        // The monitor, when windows lie outside it.
+        CutShape {
+            visible: root.overflows
+            x: Math.round(root.offsetX)
+            y: Math.round(root.offsetY)
+            width: Math.round(root.viewW * root.scale)
+            height: Math.round(root.viewH * root.scale)
+            cut: 0
+            frame: "secondary"
+            lineColor: Theme.alpha(Theme.edge, 0.7)
         }
 
         Repeater {
@@ -186,6 +250,15 @@ Item {
                 Component.onCompleted: root.thumbCreated(win.address, thumb)
                 Component.onDestruction: root.thumbDestroyed(win.address, thumb)
             }
+        }
+
+        // The plate's own line, over the windows that reach its edge.
+        CutShape {
+            anchors.fill: parent
+            z: 100000
+            cut: 0
+            frame: "secondary"
+            lineColor: root.hot ? Theme.accent : Theme.alpha(Theme.edge, root.empty ? 0.6 : 1)
         }
     }
 

@@ -6,7 +6,10 @@ import qs.deco
 
 // An application's icon: the theme icon `icon` names (or the image file it
 // points at), and, until that loads or when there is none, the first letter of
-// the application's name on a square.
+// the application's name on a small plate: the deepest ink, one edge line, the
+// letter in Josefin capitals in the accent. The plate is notched like a card once
+// it is big enough to carry the cut (the cut is 8 px from 40 px up, 4 px from
+// 24 px, square below).
 Item {
     id: root
 
@@ -27,19 +30,23 @@ Item {
 
     readonly property bool loaded: image.visible
 
-    Rectangle {
+    CutShape {
         anchors.fill: parent
         visible: !root.loaded
-        color: Theme.bgAlt
-        border.width: 1
-        border.color: Theme.edge
+        cut: root.size >= 40 ? Theme.cutSmall : (root.size >= 24 ? 4 : 0)
+        fillColor: Theme.alpha(Theme.ink, 0.70)
+        frame: "secondary"
+    }
 
-        RoleText {
-            anchors.centerIn: parent
-            text: root.name.length > 0 ? root.name.charAt(0).toUpperCase() : "?"
-            color: Theme.accent
-            font.pixelSize: Math.max(8, Math.round(root.size * 0.5))
-        }
+    RoleText {
+        anchors.centerIn: parent
+        visible: !root.loaded
+        role: "label"
+        text: root.name.length > 0 ? root.name.charAt(0).toUpperCase() : "?"
+        color: Theme.accT
+        font.pixelSize: Math.max(8, Math.round(root.size * 0.5))
+        // One glyph, centred: no tracking to shift it.
+        font.letterSpacing: 0
     }
 
     IconImage {

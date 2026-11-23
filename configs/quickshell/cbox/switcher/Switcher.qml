@@ -9,8 +9,9 @@ import qs.crt
 import qs.dropdown
 import qs.windows
 
-// The window switcher: a row of the open windows, most recently used first,
-// each with a snapshot, its application icon and its title.
+// The window switcher: one sheet of glass over the windows holding a row of
+// notched cards, most recently used first, each with the window's snapshot, its
+// application's name and its title (switcher/SwitcherView.qml).
 //
 // Hold Super and press Tab to step forward (Shift+Tab steps back); releasing
 // Super goes to the highlighted window; Esc cancels. The first step already
@@ -88,16 +89,61 @@ Scope {
 
     Component.onCompleted: Windows.start()
 
-    // Card size and spacing, in px.
-    readonly property int cardWidth: 280
-    readonly property int cardHeight: 212
-    readonly property int cardGap: 12
+    // Card size and spacing, in px: the style board's switcher (r2 components
+    // board, section 05). The sheet holds them with `sheetPad` around, and keeps
+    // `screenMargin` clear of the screen's edges.
+    readonly property int cardWidth: 560
+    readonly property int cardHeight: 392
+    readonly property int cardGap: 40
+    readonly property int sheetPad: 36
+    readonly property int screenMargin: 64
 
     // How many cards fit across the screen.
     readonly property int visibleCards: {
         const screenWidth = Desktop.screen ? Desktop.screen.width : 1920;
-        const room = screenWidth - 2 * 80;
+        const room = screenWidth - 2 * (screenMargin + sheetPad);
         return Math.max(1, Math.min(count, Math.floor((room + cardGap) / (cardWidth + cardGap))));
+    }
+
+    // How far the sheet has come in, 0 to 1: it fades and rises a few pixels
+    // over Theme.durBase when it shows, and fades out over Theme.durFast when it
+    // goes. Nothing waits for it: the keys, the focus and the switch itself are
+    // done by the time the sheet starts to fade. Zero-length while the CRT look
+    // is on.
+    property real presence: 0
+
+    // The surface is mapped: the switcher is shown, or the sheet is still fading out.
+    readonly property bool onScreen: revealed || presence > 0
+
+    onRevealedChanged: {
+        if (revealed) {
+            fadeOut.stop();
+            fadeIn.restart();
+        } else {
+            fadeIn.stop();
+            fadeOut.restart();
+        }
+    }
+
+    NumberAnimation {
+        id: fadeIn
+
+        target: root
+        property: "presence"
+        from: 0
+        to: 1
+        duration: Theme.durBase
+        easing.type: Theme.easeOut
+    }
+
+    NumberAnimation {
+        id: fadeOut
+
+        target: root
+        property: "presence"
+        to: 0
+        duration: Theme.durFast
+        easing.type: Theme.easeOut
     }
 
     // Time of a release that found the switcher closed (see release()), and of
@@ -341,7 +387,7 @@ Scope {
 
         screen: Desktop.screen
         // Stays mapped while the close ghost decays.
-        visible: root.revealed || crt.alive
+        visible: root.onScreen || crt.alive
         anchors {
             top: true
             left: true
@@ -368,15 +414,16 @@ Scope {
                 id: crt
 
                 anchors.fill: parent
-                shown: root.revealed
+                shown: root.onScreen
                 grid: true
 
                 Loader {
                     anchors.fill: parent
-                    active: root.revealed || crt.alive
+                    active: root.onScreen || crt.alive
 
                     sourceComponent: SwitcherView {
                         switcher: root
+                        presence: root.presence
                     }
                 }
             }
