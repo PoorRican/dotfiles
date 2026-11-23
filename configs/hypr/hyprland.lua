@@ -180,14 +180,9 @@ end
 
 hl.config({
     general = {
-        gaps_in  = 5,
-        gaps_out = 20,
-
-        border_size = 3,
-
+        -- Gaps, border width and the active and inactive border colours are set in the Lacquer block.
         col = {
-            active_border          = palette.accent,
-            inactive_border        = palette.edge,
+            -- (active_border, inactive_border: see the Lacquer block)
             nogroup_border_active  = palette.accent,
             nogroup_border         = palette.edge,
         },
@@ -214,19 +209,14 @@ hl.config({
             enabled = false,
         },
 
-        blur = {
-            enabled   = true,
-            size      = 3,
-            passes    = 1,
-            vibrancy  = 0.1696,
-        },
+        -- Blur is set in the Lacquer block.
     },
 
     -- Grouped (tabbed) windows: accent for the focused group, the urgent
     -- colour when the group is locked, and a flat text tab bar.
     group = {
         col = {
-            border_active          = palette.accent,
+            -- border_active (the selected group) is set in the Lacquer block.
             border_inactive        = palette.edge,
             border_locked_active   = palette.urgent,
             border_locked_inactive = palette.edge,
@@ -254,6 +244,114 @@ hl.config({
         enabled = true,
     },
 })
+
+-------------------------------------------------------------
+---- LACQUER: window borders, gaps, dimming, shell glass ----
+-------------------------------------------------------------
+
+-- The part of the cbox shell's look that Hyprland draws itself (configs/quickshell/cbox/deco/README.md). The numbers
+-- are the approved mockup's and Theme.qml's (windowGap, windowBorderStops, windowDim, blurAlphaThreshold, glassBackdrop);
+-- every colour is one of the eight palette colours or a mix of them.
+--
+-- Between the lacquer markers the code uses only `hl` and `palette`. A running session that was started with --config
+-- cannot reload this file, so the text between the markers is cut out and given to `hyprctl eval` (with a header that loads
+-- the palette); the rig's tools/make-live-lacquer.sh does that. Evaluating it twice is safe: hl.config only assigns, and a
+-- layer rule that has a name replaces the rule of that name.
+-- The shell follows focus on top of this (windows/FocusBorder.qml): it sets the gradient's angle so that the bright end sits
+-- at the corner of the selected window nearest the clock, and sends the stops again when the shell's theme changes.
+-- lacquer:begin
+do
+    -- "rgb(rrggbb)" strings of the palette -> Hyprland "rgba(rrggbbaa)" colours and sRGB mixes of them.
+    local function channels(c)
+        local r, g, b = tostring(c):match("^rgb%((%x%x)(%x%x)(%x%x)%)$")
+        if not r then error("lacquer: palette colour is not rgb(rrggbb): " .. tostring(c)) end
+        return tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)
+    end
+    local function rgba(r, g, b) return string.format("rgba(%02x%02x%02x%02x)", r, g, b, 255) end
+    local function solid(c) return rgba(channels(c)) end
+    -- `a` at `amount` (0..1) over `b`, like CSS color-mix(in srgb, a amount%, b).
+    local function mix(a, amount, b)
+        local ar, ag, ab = channels(a)
+        local br, bg, bb = channels(b)
+        local function m(x, y) return math.floor(x * amount + y * (1 - amount) + 0.5) end
+        return rgba(m(ar, br), m(ag, bg), m(ab, bb))
+    end
+
+    -- The selected window's border: accent, accentDim and accentDim 40% over edge, three evenly spaced stops, one angle.
+    -- Hyprland's gradient shader (measured on Hyprland 0.56.2, windows/focusborder.mjs ANGLES) puts stop 1 at the top-left
+    -- corner of the window at 30 degrees, top-right at 150, bottom-right at 210, bottom-left at 330; those are the only
+    -- angles whose field runs corner to corner. 30 is the start value, until FocusBorder has turned it for the selected window.
+    local activeBorder = {
+        colors = { solid(palette.accent), solid(palette.accentDim), mix(palette.accentDim, 0.40, palette.edge) },
+        angle  = 30,
+    }
+
+    hl.config({
+        general = {
+            -- 28 px around and between windows (the mockup's GAP). Hyprland gives each window gaps_in on every side, so
+            -- two neighbours are 2 * gaps_in apart. The bar reserves its 44 px, so windows start 72 px from the top:
+            -- 12 px below the foot of the crown, which hangs 16 px beneath the bar.
+            gaps_in  = 14,
+            gaps_out = 28,
+
+            -- One width for every window: the border is part of the window's box, so a width that changed with focus would
+            -- resize the client at every focus change. The selected window's 2 px line; the mockup's inactive 1 px line is
+            -- drawn 2 px wide in the edge colour.
+            border_size = 2,
+
+            col = {
+                active_border   = activeBorder,
+                inactive_border = solid(palette.edge),
+            },
+        },
+
+        decoration = {
+            rounding = 0,
+
+            -- Inactive windows at 66% (the mockup's dimmed content): darkened by 34%.
+            dim_inactive = true,
+            dim_strength = 0.34,
+
+            -- Blur is global in Hyprland; these are the values that make a layer surface with the mockup's glass tint look like
+            -- the mockup's CSS backdrop (blur 8px, saturate 1.35, brightness 2.0, contrast 1.4; Theme.glassBackdrop).
+            -- Fitted on the rig against that CSS render: size 3 and 2 passes is the dual-Kawase kernel closest to a gaussian of
+            -- sigma 8; brightness and contrast take the mockup's numbers. Vibrancy does not reproduce saturate(1.35): on the
+            -- near-grey dark backdrops it changes nothing measurable, so it keeps the value this config already had.
+            blur = {
+                enabled    = true,
+                size       = 3,
+                passes     = 2,
+                noise      = 0.0117,
+                brightness = 2.0,
+                contrast   = 1.4,
+                vibrancy   = 0.1696,
+            },
+        },
+
+        -- The group border (a tabbed window selected) wears the same gradient.
+        group = {
+            col = { border_active = activeBorder },
+        },
+    })
+
+    -- Glass: every shell surface blurs what lies behind it, but only where its own pixel is more opaque than ignore_alpha
+    -- (keep it equal to Theme.blurAlphaThreshold): the glass tint is 0.78 / 0.80 and the soft shadow stays under 0.45 outside
+    -- the shape, so cut corners, the stepped crown and the shadow margin stay sharp. The wallpaper (bottom-most, nothing behind it) and click-through
+    -- helper surfaces (named "...-edge" or "...-hit": the reveal strip) are switched off again by the second rule: a surface
+    -- with blur enabled costs a blur pass over its whole box every frame, even when it is transparent.
+    hl.layer_rule({
+        name         = "cbox-glass",
+        match        = { namespace = "^cbox-.*$" },
+        blur         = true,
+        ignore_alpha = 0.6,
+    })
+    hl.layer_rule({
+        name  = "cbox-glass-off",
+        match = { namespace = "^cbox-(wallpaper|.*-edge|.*-hit)$" },
+        blur  = false,
+    })
+end
+-- lacquer:end
 
 -- Default curves and animations, see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/
 hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })
