@@ -74,7 +74,7 @@ BarItem {
         id: dropDown
 
         name: "media"
-        anchorItem: dropAnchor
+        anchorItem: root
         implicitWidth: view.implicitWidth + 2 * Theme.border
         implicitHeight: view.implicitHeight + 2 * Theme.border
         focusItem: view
@@ -100,16 +100,6 @@ BarItem {
             Rectangle {
                 anchors.fill: parent
                 color: labelMouse.containsMouse ? Theme.bgAlt : "transparent"
-            }
-
-            // A drop-down lines up with an edge of its anchor, so the anchor is
-            // an invisible item as wide as the drop-down, centred on this item.
-            Item {
-                id: dropAnchor
-
-                x: (root.width - dropDown.implicitWidth) / 2
-                width: dropDown.implicitWidth
-                height: 1
             }
 
             Row {
@@ -182,7 +172,7 @@ BarItem {
                 cursorShape: Qt.PointingHandCursor
 
                 onContainsMouseChanged: root._hover(caretCell, containsMouse)
-                onClicked: dropDown.pointerToggle()
+                onClicked: dropDown.toggle()
             }
         }
     }

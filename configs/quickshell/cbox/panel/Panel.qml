@@ -12,11 +12,12 @@ import qs.crt
 
 // The left side panel: agent tabs (one per Config.profiles entry) plus `today`.
 //
-// Overlay mode (default): a layer-shell window over everything, with
-// exclusive keyboard focus; Esc or a click outside closes it (a
-// HyprlandFocusGrab on the panel window reports the outside click).
+// Overlay mode (default): a layer-shell window over everything, over fullscreen
+// windows too, that takes the keyboard when it opens; Esc or a click outside
+// closes it (a HyprlandFocusGrab on the panel window reports the outside click).
 // Pinned: the panel reserves its width (exclusive zone) so tiled windows sit
-// beside it, takes keyboard focus on demand, and ignores Esc / outside clicks.
+// beside it, still above a fullscreen window, takes keyboard focus on demand, and
+// ignores Esc / outside clicks.
 //
 // The agents live in the Agents singleton, not in the tabs, so they keep
 // running while the panel is hidden. While it is hidden a finished turn, an
@@ -269,10 +270,16 @@ Scope {
     // Outside-click dismissal for overlay mode, through the hyprland_focus_grab_v1
     // Wayland protocol (no Hyprland IPC socket involved). It needs no extra
     // surface, so it also works over fullscreen windows. The grab starts once the
-    // panel is mapped; `cleared` fires when anything outside the panel is clicked
-    // or touched.
+    // panel is mapped, hands it the keyboard, and `cleared` fires when anything
+    // outside the panel and the bar is clicked or touched. The bar is in the grab
+    // so that its items stay clickable: a click on one reaches it and a drop-down
+    // it opens takes the grab over (see below). The click that closes the panel is
+    // not delivered to the window under it (Hyprland gives a press to the grabbed
+    // surface and then ends the grab). Hyprland has one grab at a time: when a
+    // drop-down opens while the unpinned panel is open, the drop-down's grab ends
+    // this one, which closes the panel; a pinned panel has no grab and stays.
     HyprlandFocusGrab {
-        windows: [panel]
+        windows: BarState.window !== null ? [panel, BarState.window] : [panel]
         active: root.open && !root.pinned
 
         onCleared: {
@@ -294,15 +301,22 @@ Scope {
         }
         implicitWidth: Theme.panelWidth
         // Setting an exclusive zone switches to ExclusionMode.Normal: the panel sits
-        // below Waybar's strip, and reserves its width only while pinned.
+        // below the bar's strip, and reserves its width only while pinned.
         exclusiveZone: root.pinned ? Theme.panelWidth : 0
         color: "transparent"
 
         WlrLayershell.namespace: "cbox-panel"
-        WlrLayershell.layer: root.pinned ? WlrLayer.Top : WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: !root.open ? WlrKeyboardFocus.None
-            : root.pinned ? WlrKeyboardFocus.OnDemand
-            : WlrKeyboardFocus.Exclusive
+        // Always Overlay, pinned or not. Hyprland draws no Top layer above a
+        // fullscreen window, and keeps no pointer for it: a pinned panel on Top that
+        // was open when a window went fullscreen stayed open but invisible, and
+        // the next Super+A closed it. An Overlay layer is above fullscreen windows
+        // whenever it was opened.
+        WlrLayershell.layer: WlrLayer.Overlay
+        // Not Exclusive: Hyprland sends all pointer input to a layer with exclusive
+        // keyboard focus, wherever the pointer is, so a click outside never
+        // reached anything and the grab above never ended. OnDemand takes the
+        // keyboard when the panel opens, and the grab (unpinned) gives it too.
+        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         FocusScope {
             anchors.fill: parent

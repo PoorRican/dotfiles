@@ -35,7 +35,6 @@ BarItem {
         id: dropDown
 
         name: "notifications"
-        align: Qt.AlignRight
         implicitWidth: drawer.implicitWidth + 2 * Theme.border
         implicitHeight: drawer.implicitHeight + 2 * Theme.border
         focusItem: drawer

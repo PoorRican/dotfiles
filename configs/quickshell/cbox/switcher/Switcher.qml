@@ -15,7 +15,8 @@ import qs.windows
 // Hold Super and press Tab to step forward (Shift+Tab steps back); releasing
 // Super goes to the highlighted window; Esc cancels. The first step already
 // highlights the previous window, so Super+Tab with a quick release toggles
-// between the last two windows.
+// between the last two windows. The row appears after a short delay while Super
+// is held; a flick that ends sooner never shows it.
 //
 // Keys. Hyprland binds Super+Tab and Super+Shift+Tab (configs/hypr/hyprland.lua)
 // and calls the IPC functions `next` and `prev`: Super is part of those chords,
@@ -30,7 +31,9 @@ import qs.windows
 // Both call release(), which does nothing unless a hold is on, so one release
 // seen twice is harmless. A key that reaches this window without Super held (the
 // release was missed) ends the hold without switching: the switcher stays open
-// and is driven by Tab, the arrow keys, Enter, Esc and the mouse.
+// and is driven by Tab, the arrow keys, Enter, Esc and the mouse. Super+Esc is a
+// Hyprland bind that calls `close`, because an Esc that comes before this window
+// has the keyboard would go to the focused window.
 //
 // IPC (`quickshell ipc -c cbox call switcher <function>`): open, close, toggle,
 // next, prev, release, commit, status. Not `show`: the CLI parses
@@ -38,8 +41,17 @@ import qs.windows
 Scope {
     id: root
 
-    // The switcher is on screen.
+    // A switch is under way: `order` is frozen, a card is highlighted, and the
+    // release or Enter goes to it.
     property bool open: false
+
+    // The switcher is on screen. A hold (Super+Tab) shows nothing for the first
+    // `revealDelayMs`: a quick flick that ends before then switches without a
+    // surface ever existing, so it neither flashes the overlay nor has to wait out
+    // the exclusive keyboard focus the surface takes. Opened by IPC `open` it shows
+    // at once.
+    property bool revealed: false
+    readonly property int revealDelayMs: 150
 
     // Opened by `next` or `prev`: Super is held, and its release switches.
     property bool hold: false
@@ -117,12 +129,29 @@ Scope {
         first = 0;
         _scroll();
         open = true;
-        Qt.callLater(focusKeys);
+        if (holdMode)
+            revealer.restart();
+        else
+            _reveal();
         return true;
     }
 
+    function _reveal(): void {
+        if (!open)
+            return;
+        revealed = true;
+        Qt.callLater(focusKeys);
+    }
+
+    Timer {
+        id: revealer
+
+        interval: root.revealDelayMs
+        onTriggered: root._reveal()
+    }
+
     function focusKeys(): void {
-        if (open)
+        if (revealed)
             keys.forceActiveFocus();
     }
 
@@ -165,7 +194,10 @@ Scope {
             commit();
     }
 
-    // Goes to the highlighted window and closes.
+    // Goes to the highlighted window and closes. This window still holds the
+    // exclusive keyboard focus at the compositor for a frame after it closes, and
+    // Hyprland refuses a focus command until that is gone, so goTo waits for it
+    // (Windows.settleFocus).
     function commit(): void {
         if (!open)
             return;
@@ -185,6 +217,8 @@ Scope {
     function close(): void {
         if (open) {
             open = false;
+            revealed = false;
+            revealer.stop();
             hold = false;
             _closedAt = Date.now();
         }
@@ -293,9 +327,9 @@ Scope {
             root.commit();
         }
 
-        // "open=<bool> hold=<bool> index=<n> count=<n> window=<address>"
+        // "open=<bool> shown=<bool> hold=<bool> index=<n> count=<n> window=<address>"
         function status(): string {
-            return "open=" + root.open + " hold=" + root.hold + " index=" + root.index + " count=" + root.count
+            return "open=" + root.open + " shown=" + root.revealed + " hold=" + root.hold + " index=" + root.index + " count=" + root.count
                 + " window=" + (root.current !== null ? root.current.address : "");
         }
     }
@@ -307,7 +341,7 @@ Scope {
 
         screen: Desktop.screen
         // Stays mapped while the close ghost decays.
-        visible: root.open || crt.alive
+        visible: root.revealed || crt.alive
         anchors {
             top: true
             left: true
@@ -319,7 +353,7 @@ Scope {
 
         WlrLayershell.namespace: "cbox-switcher"
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.revealed ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
         FocusScope {
             id: keys
@@ -334,12 +368,12 @@ Scope {
                 id: crt
 
                 anchors.fill: parent
-                shown: root.open
+                shown: root.revealed
                 grid: true
 
                 Loader {
                     anchors.fill: parent
-                    active: root.open || crt.alive
+                    active: root.revealed || crt.alive
 
                     sourceComponent: SwitcherView {
                         switcher: root

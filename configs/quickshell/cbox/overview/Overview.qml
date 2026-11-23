@@ -48,6 +48,13 @@ Scope {
 
     Component.onCompleted: Windows.start()
 
+    // While it is up the overview keeps its windows' geometry current.
+    Binding {
+        target: Windows
+        property: "tracking"
+        value: root.open
+    }
+
     function openView(): void {
         if (open)
             return;
@@ -180,9 +187,16 @@ Scope {
             root.toggle();
         }
 
-        // "open=<bool> filter=<text> selected=<address> windows=<n>"
+        // "open=<bool> filter=<text> selected=<address> windows=<n> captures=<n> waiting=<n>": captures are the
+        // snapshot slots in use, waiting the snapshots in line for one.
         function status(): string {
-            return "open=" + root.open + " filter=" + root.st.filter + " selected=" + root.st.selected + " windows=" + root.st.ordered.length;
+            return "open=" + root.open + " filter=" + root.st.filter + " selected=" + root.st.selected + " windows=" + root.st.ordered.length
+                + " captures=" + SnapshotQueue.running + " waiting=" + SnapshotQueue.waiting();
+        }
+
+        // Where the tiles, window thumbnails and rail entries are drawn, as JSON ({} while closed). For tests.
+        function layout(): string {
+            return loader.item !== null ? loader.item.describe() : "{}";
         }
     }
 

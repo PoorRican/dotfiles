@@ -16,7 +16,6 @@ BarItem {
         id: settings
 
         name: "settings"
-        align: Qt.AlignRight
         implicitWidth: sections.implicitWidth + 2 * Theme.border
         implicitHeight: sections.implicitHeight + 2 * Theme.border
         focusItem: sections

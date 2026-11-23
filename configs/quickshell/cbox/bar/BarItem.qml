@@ -101,7 +101,7 @@ Item {
         onClicked: event => {
             if (event.button === Qt.LeftButton) {
                 if (root.dropDown !== null)
-                    root.dropDown.pointerToggle();
+                    root.dropDown.toggle();
                 root.clicked(event);
             } else if (event.button === Qt.RightButton) {
                 root.rightClicked(event);

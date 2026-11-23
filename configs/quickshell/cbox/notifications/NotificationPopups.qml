@@ -15,6 +15,10 @@ PanelWindow {
     id: root
 
     // The dunst layout: 380 px wide, 20 px from the right edge, 20 px below the bar.
+    // Below the bar whenever it is on the screen: docked, or drawn over a fullscreen
+    // window while the pointer asks for it (it covers the top 33 px; a popup 20 px
+    // from the edge would sit half under it). With no bar on screen they are 20 px
+    // from the top edge.
     readonly property int popupWidth: 380
     readonly property int edgeGap: 20
 
@@ -25,7 +29,7 @@ PanelWindow {
         right: true
     }
     margins {
-        top: (Theme.barVisible ? Theme.barHeight : 0) + root.edgeGap
+        top: (BarState.shown ? Theme.barHeight : 0) + root.edgeGap
         right: root.edgeGap
     }
     implicitWidth: popupWidth

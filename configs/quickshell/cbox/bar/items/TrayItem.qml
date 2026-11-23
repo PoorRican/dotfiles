@@ -40,9 +40,6 @@ BarItem {
             menu.close();
             return;
         }
-        // The click that completes a click-away on the icon must not reopen its menu.
-        if (menu.trayItem === icon.item && menu.justDismissed())
-            return;
         menu.trayItem = icon.item;
         menu.anchorItem = icon;
         menu.open();
@@ -55,6 +52,8 @@ BarItem {
         property var trayItem: null
 
         name: "traymenu"
+        // Until an icon is clicked (opened by IPC) the menu hangs from the tray.
+        anchorItem: root
         implicitWidth: view.implicitWidth + 2 * Theme.border
         implicitHeight: view.implicitHeight + 2 * Theme.border
         focusItem: view

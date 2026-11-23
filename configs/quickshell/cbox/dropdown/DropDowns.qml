@@ -2,9 +2,11 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
+import qs
 
 // Which drop-down is open. One at a time: opening a drop-down closes the one
-// that was open, because there is only this one `current`.
+// that was open, because there is only this one `current`. While one is open the
+// bar is shown (BarState.dropDownOpen), so there is a bar for it to hang from.
 //
 // Every DropDown registers itself here by its `name`. Open, close and toggle by
 // name from QML (`DropDowns.toggle("calendar")`), from a bar item (its `dropDown`
@@ -15,6 +17,12 @@ Singleton {
 
     // Name of the open drop-down; "" when none is.
     property string current: ""
+
+    Binding {
+        target: BarState
+        property: "dropDownOpen"
+        value: root.current !== ""
+    }
 
     // Names of the registered drop-downs, in registration order.
     property var names: []

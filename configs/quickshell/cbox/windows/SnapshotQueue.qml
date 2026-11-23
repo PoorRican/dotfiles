@@ -25,6 +25,11 @@ Singleton {
 
     property var _waiting: []
 
+    // Snapshots in line for a slot (for tests and status output).
+    function waiting(): int {
+        return _waiting.length;
+    }
+
     // Asks for a slot. `snap.begin()` is called when there is one; the snapshot
     // must call release(snap) when it is done, however it ends.
     function request(snap: var): void {

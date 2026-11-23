@@ -67,6 +67,26 @@ Item {
             delete thumbs[address];
     }
 
+    // Where everything is drawn, in window coordinates, as JSON for `overview layout`: every tile by
+    // place, every window thumbnail by address, every rail entry by key, each as [x, y, w, h].
+    function describe(): string {
+        const rect = item => {
+            const p = item.mapToItem(null, 0, 0);
+            return [Math.round(p.x), Math.round(p.y), Math.round(item.width), Math.round(item.height)];
+        };
+        const out = { tiles: {}, thumbs: {}, rail: {} };
+        for (let i = 0; i < tiles.length; ++i)
+            out.tiles[tiles[i].place] = rect(tiles[i]);
+        for (const address of Object.keys(thumbs))
+            out.thumbs[address] = rect(thumbs[address]);
+        for (let i = 0; i < railRow.children.length; ++i) {
+            const child = railRow.children[i];
+            if (child.entry !== undefined)
+                out.rail[child.entry.key] = rect(child);
+        }
+        return JSON.stringify(out);
+    }
+
     // The tile under a point given in window coordinates, or null.
     function tileAt(sx: real, sy: real): var {
         const p = root.mapFromItem(null, sx, sy);
@@ -291,6 +311,8 @@ Item {
             }
 
             Row {
+                id: railRow
+
                 y: root.labelHeight
                 spacing: Theme.pad
 

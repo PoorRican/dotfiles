@@ -452,6 +452,11 @@ local function switcherStep(direction)
 end
 hl.bind(mainMod .. " + Tab",         function() switcherStep("next") end)
 hl.bind(mainMod .. " + SHIFT + Tab", function() switcherStep("prev") end)
+-- Esc while holding cancels. The switcher's surface sees the Esc only once it
+-- has the keyboard, about a tenth of a second after the first Tab; an earlier
+-- Esc would reach the focused window and the release would still switch. This
+-- bind takes it from the first moment.
+hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd(switcherIpc .. " close"))
 
 -- Overview: every workspace as a tile with its windows, scratchpads, app rail.
 hl.bind(mainMod .. " + O", hl.dsp.exec_cmd(overviewIpc .. " toggle"))

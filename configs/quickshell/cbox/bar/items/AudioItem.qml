@@ -80,7 +80,6 @@ BarItem {
         id: panel
 
         name: "audio"
-        align: Qt.AlignRight
         implicitWidth: content.implicitWidth + 2 * Theme.border
         implicitHeight: content.implicitHeight + 2 * Theme.border
         focusItem: content
