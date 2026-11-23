@@ -24,12 +24,11 @@ Singleton {
     id: root
 
     // Players whose name (the part of the bus name after org.mpris.MediaPlayer2.)
-    // is listed here are left out entirely, as Waybar's `ignored-players` left
-    // them out: every browser tab with a video is a player, and none of them
-    // belongs on the bar. `playerctld` is not a player but a proxy that mirrors
-    // whichever player was active last: listed, it would show every player twice
-    // and bring the ignored ones back.
-    readonly property var ignoredPlayers: ["firefox", "chromium", "brave", "vivaldi", "playerctld"]
+    // is listed here are left out entirely. Browsers are players on purpose: a
+    // tab with audio or video shows up and can be paused from the bar.
+    // `playerctld` is not a player but a proxy that mirrors whichever player was
+    // active last: listed, it would show every player twice.
+    readonly property var ignoredPlayers: ["playerctld"]
 
     // The players that count, in Quickshell's order.
     readonly property var players: Mpris.players.values.filter(player => !isIgnored(player))
