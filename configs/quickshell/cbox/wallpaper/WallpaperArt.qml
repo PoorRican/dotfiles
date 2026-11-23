@@ -22,14 +22,24 @@ Item {
     // Device pixels per item pixel: the screen's scale.
     property real pixelRatio: 1
 
-    readonly property int pixelWidth: Math.round(width * pixelRatio)
-    readonly property int pixelHeight: Math.round(height * pixelRatio)
+    // A raster is made only for a real size: width, height and the ratio each a positive, finite number
+    // (a layer has no size until the compositor configures it) and at least Art.MIN_SIZE device pixels
+    // a side. Until then nothing is rasterised, so no consumer asks for a 0x0 image.
+    readonly property bool sized: isFinite(width) && isFinite(height) && isFinite(pixelRatio)
+        && width > 0 && height > 0 && pixelRatio > 0
+    readonly property int pixelWidth: sized ? Math.round(width * pixelRatio) : 0
+    readonly property int pixelHeight: sized ? Math.round(height * pixelRatio) : 0
     readonly property bool ready: image.status === Image.Ready
 
     readonly property string markup: {
-        if (colors === null || pixelWidth < 16 || pixelHeight < 16 || Art.NAMES.indexOf(name) < 0)
+        if (!sized || colors === null || pixelWidth < Art.MIN_SIZE || pixelHeight < Art.MIN_SIZE || Art.NAMES.indexOf(name) < 0)
             return "";
-        return Art.svg(name, colors, pixelWidth, pixelHeight);
+        try {
+            return Art.svg(name, colors, pixelWidth, pixelHeight);
+        } catch (e) {
+            console.warn("cbox wallpaper: " + e.message);
+            return "";
+        }
     }
 
     Image {

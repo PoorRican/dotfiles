@@ -31,21 +31,40 @@ export const CHOICES = ["none"].concat(NAMES);
 
 const DESIGNS = { sunburst, circuit, skyline };
 
+// The smallest and largest side svg() writes into its geometry: the viewBox and the root width and
+// height. It is a limit on the SVG, not a cap on any raster: the Image items that rasterise it choose
+// their own sourceSize, which nothing here limits. Past the limit the SVG keeps its clamped shape, so a
+// larger sourceSize would stretch it; no output is that big (8K is 7680 px).
+//
+// side() reads its argument as a number, so a numeric string counts and is rounded, and then:
+// NaN, text that is not a number and undefined give MIN_SIZE (as do 0, null, -Infinity and anything
+// below it), +Infinity and anything above give MAX_SIZE. That is how a size that is not one yet (0 or
+// NaN before a layer is configured) is kept from becoming a coordinate: NaN in path data makes Qt's
+// SVG parser truncate the path.
+export const MIN_SIZE = 16;
+export const MAX_SIZE = 16384;
+
+function side(v) {
+    const n = Math.round(Number(v));
+    return Number.isNaN(n) ? MIN_SIZE : Math.max(MIN_SIZE, Math.min(MAX_SIZE, n));
+}
+
 // The ground colour of a design: what the window shows before the raster arrives.
 export function ground(pal) {
     return colours(pal).wall;
 }
 
+// The SVG text of design `name` in palette `pal` for a raster of width x height pixels.
 export function svg(name, pal, width, height) {
-    const design = DESIGNS[name];
-    if (!design)
+    if (NAMES.indexOf(name) < 0)
         throw new Error("unknown wallpaper " + name);
-    const scale = height / HEIGHT;
-    const hw = width / scale / 2;
+    const w = side(width), h = side(height);
+    const scale = h / HEIGHT;
+    const hw = w / scale / 2;
     const c = colours(pal);
     const ink = new Ink();
     ink.parts.push([-100, '<rect x="' + n1(-hw) + '" y="0" width="' + n1(2 * hw) + '" height="' + HEIGHT + '" fill="' + c.wall + '"/>']);
-    design(ink, c, hw);
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="' + n1(-hw) + " 0 " + n1(2 * hw) + " " + HEIGHT + '">'
+    DESIGNS[name](ink, c, hw);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="' + n1(-hw) + " 0 " + n1(2 * hw) + " " + HEIGHT + '">'
         + "<defs>" + ink.defs.join("") + "</defs>\n" + ink.body() + "</svg>";
 }

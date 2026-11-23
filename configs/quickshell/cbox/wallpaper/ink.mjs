@@ -6,9 +6,13 @@ export const CROWN = 60;         // y of the half-sun that closes the clock crow
 
 // ---- colour -----------------------------------------------------------------------------------
 
+// Colours reach the SVG as #rrggbb only: anything else (a missing palette key, a stray format) is an
+// error here rather than text Qt's parser has to reject.
 function rgb(hex) {
-    const h = String(hex).replace("#", "");
-    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+    const h = String(hex);
+    if (!/^#[0-9a-fA-F]{6}$/.test(h))
+        throw new Error("wallpaper: colour must be #rrggbb, got " + h);
+    return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 }
 
 function toHex(c) {
@@ -31,15 +35,32 @@ export function luminance(hex) {
 
 // ---- numbers ----------------------------------------------------------------------------------
 
-// Opacity or other small fraction: three decimals, clamped to 0..1.
-export function op(v) {
-    return String(Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000);
+// Every number that reaches the SVG text is written here: finite, at most `decimals` places, trailing
+// zeros trimmed, never exponent notation (toFixed uses it only from 1e21), never "-0". A value that
+// cannot be written that way is a bug in a design, and throws instead of becoming "NaN" in path data,
+// which Qt's parser answers by truncating the path.
+export function fixed(v, decimals) {
+    if (typeof v !== "number" || !Number.isFinite(v) || Math.abs(v) >= 1e15)
+        throw new Error("wallpaper: cannot write " + v + " as a number");
+    const s = v.toFixed(decimals);
+    const t = s.indexOf(".") < 0 ? s : s.replace(/0+$/, "").replace(/\.$/, "");
+    return t === "-0" ? "0" : t;
 }
 
-export function n1(v) {
-    const s = (Math.round(v * 10) / 10).toString();
-    return s === "-0" ? "0" : s;
+// Opacity or other fraction: three decimals, clamped to 0..1.
+export function op(v) {
+    return fixed(Math.round(Math.max(0, Math.min(1, v)) * 1000) / 1000, 3);
 }
+
+// A coordinate or length in design units: one decimal.
+export function n1(v) {
+    return fixed(Math.round(v * 10) / 10, 1);
+}
+
+// What a stroke or fill may be: a #rrggbb colour or a gradient this class made. A dash pattern is plain
+// non-negative decimals.
+const PAINT = /^(#[0-9a-fA-F]{6}|url\(#g\d+\))$/;
+const DASHES = /^\d+(\.\d+)?( \d+(\.\d+)?)*$/;
 
 // A deterministic hash in [0, 1) of up to three integers.
 export function hash(a, b, c) {
@@ -63,6 +84,8 @@ export class Ink {
 
     // style: { s: stroke colour, w: width, o: opacity, f: fill colour, fo: fill opacity, da: dash, z }
     batch(st) {
+        if ((st.s && !PAINT.test(st.s)) || (st.f && !PAINT.test(st.f)) || (st.da && !DASHES.test(st.da)))
+            throw new Error("wallpaper: bad style " + JSON.stringify(st));
         const key = [st.z || 0, st.s || "", st.w || 1, st.o === undefined ? 1 : st.o, st.f || "", st.fo === undefined ? 1 : st.fo, st.da || "", st.cap || ""].join("|");
         let b = this.batches.get(key);
         if (!b) {
@@ -127,7 +150,7 @@ export class Ink {
     // A gradient to use as a stroke or fill: returns "url(#id)". geo is [cx, cy, r] (radial) or [x1, y1, x2, y2].
     paint(kind, geo, stops) {
         const id = "g" + (this.gradients++);
-        const st = stops.map(s => '<stop offset="' + s[0] + '" stop-color="' + s[1] + '" stop-opacity="' + op(s[2]) + '"/>').join("");
+        const st = stops.map(s => '<stop offset="' + fixed(s[0], 3) + '" stop-color="' + s[1] + '" stop-opacity="' + op(s[2]) + '"/>').join("");
         this.defs.push(kind === "radial"
             ? '<radialGradient id="' + id + '" gradientUnits="userSpaceOnUse" cx="' + n1(geo[0]) + '" cy="' + n1(geo[1]) + '" r="' + n1(geo[2]) + '">' + st + "</radialGradient>"
             : '<linearGradient id="' + id + '" gradientUnits="userSpaceOnUse" x1="' + n1(geo[0]) + '" y1="' + n1(geo[1]) + '" x2="' + n1(geo[2]) + '" y2="' + n1(geo[3]) + '">' + st + "</linearGradient>");
@@ -143,7 +166,7 @@ export class Ink {
             let a = ' d="' + b.d.join("") + '"';
             a += st.f ? ' fill="' + st.f + '"' + (st.fo !== undefined && st.fo < 1 ? ' fill-opacity="' + op(st.fo) + '"' : "") : ' fill="none"';
             if (st.s) {
-                a += ' stroke="' + st.s + '" stroke-width="' + (st.w || 1) + '"';
+                a += ' stroke="' + st.s + '" stroke-width="' + fixed(st.w || 1, 2) + '"';
                 if (st.o !== undefined && st.o < 1)
                     a += ' stroke-opacity="' + op(st.o) + '"';
                 if (st.da)
@@ -169,15 +192,17 @@ export function colours(pal) {
     // so both palettes read at the same strength on their ground.
     const lum = luminance(pal.accentDim);
     const dark = Math.max(0, Math.min(1, (0.17 - lum) / 0.17));
+    // The roles used as they are go through the same #rrggbb check as the mixed ones.
+    const col = role => toHex(rgb(pal[role]));
     return {
         wall,
         gain: 1 + 0.35 * dark,
         ink: mix(pal.bg, "#000000", 0.52),
         dim: mix(pal.accentDim, pal.accent, 0.6 * dark),
-        hot: pal.accent,
-        edge: pal.edge,
-        alt: pal.bgAlt,
-        fg: pal.fg,
+        hot: col("accent"),
+        edge: col("edge"),
+        alt: col("bgAlt"),
+        fg: col("fg"),
         spark: mix(pal.accent, pal.fg, 0.55),
         cool: mix(pal.accentDim, pal.edge, 0.5),
     };
