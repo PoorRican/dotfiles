@@ -8,9 +8,9 @@ import qs.dropdown
 import qs.media
 import qs.deco
 
-// What plays, as Waybar's mpris module showed it: a glyph for the state and
-// "title · artist", truncated to fit. The accent colour while it plays, normal
-// text while it is paused or stopped. Hidden while there is no player.
+// What plays: a stair-cut box with the glyph of the player's state, and the artist,
+// a dot and the title, truncated to fit (Waybar's mpris module, as the mockup draws
+// it). Hidden while there is no player.
 //
 //   left click      play/pause
 //   middle click    previous track
@@ -22,12 +22,14 @@ import qs.deco
 // The player is whichever one MediaPlayers.active names: the one the user chose
 // in the drop-down, else the one that plays. A left click on the label cannot
 // open the drop-down (it is play/pause), so the item sets none of the
-// BarItem.dropDown machinery and draws its two parts itself, as the tray does.
+// BarItem.dropDown machinery and draws its two parts itself, as the tray does; each
+// part has its own plate.
 BarItem {
     id: root
 
     readonly property MprisPlayer player: MediaPlayers.active
     readonly property bool playing: player !== null && player.playbackState === MprisPlaybackState.Playing
+    readonly property bool stopped: player !== null && player.playbackState === MprisPlaybackState.Stopped
 
     // The label never grows past this; longer text is cut with "…".
     readonly property real maxTextWidth: Math.max(120, Math.min(560, Window.width * 0.25))
@@ -36,9 +38,9 @@ BarItem {
     property Item hoveredPart: null
 
     interactive: false
+    plate: false
     padding: 0
     visible: player !== null
-    textColor: playing ? Theme.accent : Theme.fg
 
     tooltipOwner: hoveredPart !== null ? hoveredPart : root
     tooltipWanted: hoveredPart !== null
@@ -75,8 +77,8 @@ BarItem {
 
         name: "media"
         anchorItem: root
-        implicitWidth: view.implicitWidth + 2 * Theme.border
-        implicitHeight: view.implicitHeight + 2 * Theme.border
+        implicitWidth: view.implicitWidth
+        implicitHeight: view.implicitHeight
         focusItem: view
 
         MediaView {
@@ -88,36 +90,82 @@ BarItem {
     }
 
     Row {
+        spacing: 0
+
         // ---- glyph and label: click plays and pauses ---------------------------------
         Item {
             id: labelCell
 
-            readonly property color tone: labelMouse.containsMouse ? Theme.accent : root.textColor
+            width: 12 + stateBox.width + 14 + titleRow.width + 8
+            height: Theme.barHeight
 
-            width: labelRow.implicitWidth + 2 * Theme.pad
-            height: Theme.barHeight - Theme.border
-
-            Rectangle {
+            BarPlate {
                 anchors.fill: parent
-                color: labelMouse.containsMouse ? Theme.bgAlt : "transparent"
+                hovered: labelMouse.containsMouse
             }
 
-            Row {
-                id: labelRow
+            // The player's state, in a stair-cut box with a dimmed-accent line.
+            Item {
+                id: stateBox
 
-                anchors.centerIn: parent
-                spacing: Theme.pad
+                x: 12
+                anchors.verticalCenter: parent.verticalCenter
+                width: 28
+                height: 28
+
+                CutShape {
+                    anchors.fill: parent
+                    stair: true
+                    frame: "secondary"
+                    lineColor: root.stopped ? Theme.edge : Theme.accentDim
+                }
+
+                Icon {
+                    anchors.centerIn: parent
+                    glyph: MediaPlayers.glyphOf(root.player)
+                    size: 11
+                    color: root.stopped ? Theme.mutedT : (labelMouse.containsMouse ? Theme.accent : Theme.accT)
+                }
+            }
+
+            // "Artist · Title", the title cut first.
+            Row {
+                id: titleRow
+
+                x: 12 + stateBox.width + 14
+                anchors.verticalCenter: parent.verticalCenter
+
+                readonly property bool both: root.player !== null && root.player.trackTitle !== "" && root.player.trackArtist !== ""
 
                 RoleText {
-                    text: MediaPlayers.glyphOf(root.player)
-                    color: labelCell.tone
+                    id: artist
+
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: titleRow.both
+                    role: "value"
+                    text: root.player !== null ? root.player.trackArtist : ""
+                    color: Theme.fg2
                 }
 
                 RoleText {
-                    width: Math.min(implicitWidth, root.maxTextWidth)
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: titleRow.both
+                    role: "value"
+                    leftPadding: 8
+                    rightPadding: 8
+                    text: "\u00b7"
+                    color: Theme.accentDim
+                }
+
+                RoleText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, Math.max(60, root.maxTextWidth - (titleRow.both ? artist.implicitWidth + 32 : 0)))
                     elide: Text.ElideRight
-                    text: MediaPlayers.summary(root.player)
-                    color: labelCell.tone
+                    role: "value"
+                    text: root.player === null ? ""
+                        : root.player.trackTitle !== "" ? root.player.trackTitle
+                        : root.player.identity
+                    color: Theme.fg
                 }
             }
 
@@ -146,22 +194,20 @@ BarItem {
         Item {
             id: caretCell
 
-            readonly property color tone: dropDown.opened ? Theme.bg : (caretMouse.containsMouse ? Theme.accent : Theme.muted)
+            width: 12 + 12 + 12
+            height: Theme.barHeight
 
-            width: caret.implicitWidth + 2 * Theme.pad
-            height: Theme.barHeight - Theme.border
-
-            Rectangle {
+            BarPlate {
                 anchors.fill: parent
-                color: dropDown.opened ? Theme.accent : (caretMouse.containsMouse ? Theme.bgAlt : "transparent")
+                hovered: caretMouse.containsMouse
+                active: dropDown.opened
             }
 
-            RoleText {
-                id: caret
-
+            Icon {
                 anchors.centerIn: parent
-                text: MediaPlayers.glyphCaret
-                color: caretCell.tone
+                glyph: MediaPlayers.glyphCaret
+                size: 12
+                color: dropDown.opened ? Theme.accT : (caretMouse.containsMouse ? Theme.fg : Theme.mutedT)
             }
 
             MouseArea {

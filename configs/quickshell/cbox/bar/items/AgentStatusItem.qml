@@ -5,13 +5,14 @@ import qs
 import qs.agent
 import qs.bar
 
-// One compact indicator per agent (Agents.sessions): idle, working, error, or
-// waiting for the user. A click opens the side panel on that agent's tab.
+// One indicator per agent (Agents.sessions): its name and a mark for what it is
+// doing (AgentChip). A click opens the side panel on that agent's tab.
 BarItem {
     id: root
 
     interactive: false
-    padding: Theme.pad / 2
+    paddingLeft: 26
+    paddingRight: 0
 
     visible: Agents.sessions.length > 0
 
@@ -23,6 +24,8 @@ BarItem {
     tooltip: hoveredChip !== null ? hoveredChip.tipText : ""
 
     Row {
+        spacing: 10
+
         Repeater {
             model: Agents.sessions
 

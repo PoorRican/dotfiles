@@ -4,26 +4,25 @@ import qs.bar
 // is a BarItem, see bar/BarItem.qml) and add one line to the group it belongs in.
 // Order is the order on the bar, left to right. Nothing else needs to change.
 //
-// The `// reserved` lines mark where the items of the next wave go.
+// The inlays between the groups and the clock (the crown, in the middle) are the
+// bar's own (bar/Bar.qml).
 Bar {
     left: [
-        ClockItem {},
-        BarSeparator {},
         WorkspacesItem {},
-        BarSeparator {},
-        DriftItem {}
+        DriftItem {},
+        AgentStatusItem {}
     ]
 
     center: [
-        NowPlayingItem {}
+        ClockItem {}
     ]
 
     right: [
-        TrayItem {},
-        CaptureItem {},
-        AudioItem {},
+        NowPlayingItem {},
         SysStatItem {},
-        AgentStatusItem {},
+        TrayItem {},
+        AudioItem {},
+        CaptureItem {},
         NotificationsItem {},
         SettingsItem {}
     ]

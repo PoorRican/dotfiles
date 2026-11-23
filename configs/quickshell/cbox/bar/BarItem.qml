@@ -10,33 +10,37 @@ import qs.deco
 // bar/items/ whose root is a BarItem, listed in bar/items/BarLayout.qml:
 //
 //   BarItem {                        // a label
-//       text: "mem 3.1G"
-//       tooltip: "memory"
+//       text: "Miles Davis"
+//       tooltip: "now playing"
 //       onClicked: ...
 //   }
 //
-//   BarItem {                        // a label that opens a panel
-//       text: Qt.formatDateTime(clock.date, "HH:mm")
+//   BarItem {                        // a glyph that opens a panel
+//       Icon { glyph: "\uf013"; color: parent.tone }
 //       dropDown: DropDown {
-//           name: "calendar"
-//           implicitWidth: 320
-//           implicitHeight: 280
-//           CalendarView { anchors.fill: parent }
+//           name: "settings"
+//           implicitWidth: 440
+//           implicitHeight: 160
+//           SettingsView { anchors.fill: parent }
 //       }
 //   }
 //
 // Children are the item's content, laid out in a centred row after the label
-// (if `text` is set). Use `tone` as the colour of anything you draw, so the item
-// turns accent on hover and dark on accent while its drop-down is open. An item
-// that hides itself sets `visible: false`; the bar closes the gap.
+// (if `text` is set). Use `tone` as the colour of anything you draw: it lifts on
+// hover and turns accent while the item's drop-down is open. An item that hides
+// itself sets `visible: false`; the bar closes the gap.
+//
+// Nothing on the bar is boxed: hover is a faint accent plate and an open drop-down
+// adds the short underline (BarPlate). An item with parts of its own sets
+// `plate: false` and draws plates under them.
 Item {
     id: root
 
     // The label. Empty: no label, only the content.
     property string text: ""
 
-    // Colour of the label at rest.
-    property color textColor: Theme.fg
+    // Colour of the label and of the glyphs at rest.
+    property color textColor: Theme.fg2
 
     // Shown beneath the item after a short hover. Plain text, may be multi-line.
     property string tooltip: ""
@@ -53,17 +57,31 @@ Item {
     // with their own MouseArea work either way.
     property bool interactive: true
 
+    // false: the item draws no plate of its own (it has parts that do).
+    property bool plate: true
+
+    // How far the pointer's area reaches below the strip: the clock's crown hangs under it.
+    property int extendBottom: 0
+
     // Padding to the left and right of the content.
-    property int padding: Theme.pad
+    property int padding: Theme.pad + 4
+    property int paddingLeft: padding
+    property int paddingRight: padding
 
     // The colour to draw with now.
-    readonly property color tone: active ? Theme.bg : (hovered ? Theme.accent : textColor)
+    readonly property color tone: active ? Theme.accT : (hovered && interactive ? Theme.fg : textColor)
 
     readonly property bool hovered: mouse.containsMouse
-    // Its drop-down is open: drawn in inverse video.
+    // Its drop-down is open.
     readonly property bool active: dropDown !== null && dropDown.opened
 
+    // Where the pointer is, in the item's pixels (for items with parts).
+    readonly property real pointerX: mouse.mouseX
+
     default property alias content: row.data
+
+    // Drawn under the plate and the content, in the item's own pixels (a standing tint).
+    property alias underlay: under.data
 
     // Left button, after the drop-down (if any) was toggled.
     signal clicked(var mouse)
@@ -71,7 +89,7 @@ Item {
     signal middleClicked(var mouse)
     signal wheeled(var wheel)
 
-    implicitWidth: row.implicitWidth + 2 * padding
+    implicitWidth: row.implicitWidth + paddingLeft + paddingRight
     implicitHeight: Theme.barHeight
     height: parent ? parent.height : implicitHeight
 
@@ -83,9 +101,17 @@ Item {
     onDropDownChanged: _adopt()
     Component.onCompleted: _adopt()
 
-    Rectangle {
+    Item {
+        id: under
+
         anchors.fill: parent
-        color: root.active ? Theme.accent : (root.hovered && root.interactive ? Theme.bgAlt : "transparent")
+    }
+
+    BarPlate {
+        anchors.fill: parent
+        visible: root.plate
+        hovered: root.hovered && root.interactive
+        active: root.active
     }
 
     // Below the content, so content with its own MouseArea gets the events first.
@@ -93,6 +119,7 @@ Item {
         id: mouse
 
         anchors.fill: parent
+        anchors.bottomMargin: -root.extendBottom
         enabled: root.interactive
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -116,11 +143,14 @@ Item {
     Row {
         id: row
 
-        anchors.centerIn: parent
-        spacing: Theme.pad / 2
+        x: root.paddingLeft
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: Theme.pad
 
         RoleText {
             visible: root.text !== ""
+            anchors.verticalCenter: parent.verticalCenter
+            role: "value"
             text: root.text
             color: root.tone
         }

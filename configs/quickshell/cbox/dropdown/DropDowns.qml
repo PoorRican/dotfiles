@@ -12,11 +12,24 @@ import qs
 // name from QML (`DropDowns.toggle("calendar")`), from a bar item (its `dropDown`
 // property does it) or from outside (`quickshell ipc -c cbox call dropdown
 // toggle calendar`, see DropDownIpc.qml).
+//
+// A drop-down is not a window of its own: it is drawn inside the bar's window,
+// which draws the bar, the crown and the open drop-down as one piece of glass
+// (bar/Bar.qml, dropdown/DropHost.qml). `layer` is the item the drop-downs
+// live in, and `drawn` the one that is on show: the open one, or the one that is
+// still closing.
 Singleton {
     id: root
 
     // Name of the open drop-down; "" when none is.
     property string current: ""
+
+    // The DropDown that is drawn now: the open one, or the one still rolling up.
+    // null when nothing is. The bar's glass takes its shape from it.
+    property var drawn: null
+
+    // The item the drop-downs live in (set by DropHost).
+    property Item layer: null
 
     Binding {
         target: BarState
@@ -42,6 +55,8 @@ Singleton {
         delete _byName[dropDown.name];
         names = Object.keys(_byName);
         closeIf(dropDown.name);
+        if (drawn === dropDown)
+            drawn = null;
     }
 
     // Opens `name`, closing whatever else is open. False for an unknown name.
@@ -51,7 +66,7 @@ Singleton {
             console.warn("cbox DropDowns: no drop-down named '" + name + "' (have: " + names.join(", ") + ")");
             return false;
         }
-        // Position first, so the window maps where it belongs.
+        // Position first, so the glass takes its shape where it belongs.
         dropDown.place();
         current = name;
         return true;

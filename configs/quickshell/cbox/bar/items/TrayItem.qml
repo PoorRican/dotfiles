@@ -17,13 +17,17 @@ import qs.deco
 //   wheel           scroll, for items that use it (volume, ...)
 //
 // The menu is drawn by the shell (TrayMenuView), not by a platform menu, so it
-// wears the palette and the CRT surface. One drop-down serves all icons: it
-// opens beneath the icon that was clicked.
+// wears the palette and the glass of the bar. One drop-down serves all icons: it
+// opens beneath the icon that was clicked, which keeps the plate and the underline
+// of an open drop-down while its menu is up. An icon that needs attention sits on an
+// urgent-tinted plate.
 BarItem {
     id: root
 
     interactive: false
-    padding: Theme.pad / 2
+    plate: false
+    paddingLeft: Theme.pad / 2
+    paddingRight: Theme.pad / 2
 
     visible: SystemTray.items.values.some(item => item.status !== Status.Passive)
 
@@ -54,8 +58,8 @@ BarItem {
         name: "traymenu"
         // Until an icon is clicked (opened by IPC) the menu hangs from the tray.
         anchorItem: root
-        implicitWidth: view.implicitWidth + 2 * Theme.border
-        implicitHeight: view.implicitHeight + 2 * Theme.border
+        implicitWidth: view.implicitWidth
+        implicitHeight: view.implicitHeight
         focusItem: view
 
         // Opened by IPC without a click: the first item with a menu.
@@ -82,6 +86,8 @@ BarItem {
     }
 
     Row {
+        spacing: 2
+
         Repeater {
             model: SystemTray.items
 
@@ -93,19 +99,47 @@ BarItem {
                 readonly property var item: icon.modelData
                 readonly property bool shown: icon.modelData.status !== Status.Passive
                 readonly property bool attention: icon.modelData.status === Status.NeedsAttention
+                // The icon's menu is open.
+                readonly property bool menuOpen: menu.opened && menu.trayItem === icon.modelData
                 readonly property string tipText: icon.modelData.tooltipTitle !== "" ? icon.modelData.tooltipTitle
                     : icon.modelData.title !== "" ? icon.modelData.title
                     : icon.modelData.id
 
                 visible: shown
-                width: shown ? Theme.fontSize + Theme.pad + 2 : 0
-                height: Theme.barHeight - Theme.border
+                width: shown ? 16 + 2 * Theme.pad : 0
+                height: Theme.barHeight
+
+                BarPlate {
+                    anchors.fill: parent
+                    visible: !icon.attention
+                    hovered: iconMouse.containsMouse
+                    active: icon.menuOpen
+                }
+
+                // Needs attention: the same plate in urgent.
+                CutShape {
+                    y: 7
+                    width: parent.width
+                    height: Theme.barHeight - 14
+                    visible: icon.attention
+                    stair: true
+                    cut: 6
+                    steps: 2
+                    cutTopLeft: true
+                    cutTopRight: false
+                    cutBottomRight: false
+                    cutBottomLeft: false
+                    fillColor: Theme.urg14
+                }
 
                 Rectangle {
-                    anchors.fill: parent
-                    anchors.topMargin: 3
-                    anchors.bottomMargin: 3
-                    color: icon.attention ? Theme.urgent : (iconMouse.containsMouse ? Theme.bgAlt : "transparent")
+                    x: 6
+                    y: Theme.barHeight - 2
+                    width: parent.width - 12
+                    height: 2
+                    visible: icon.attention
+                    color: Theme.urgent
+                    opacity: 0.9
                 }
 
                 Image {
@@ -118,14 +152,16 @@ BarItem {
                     sourceSize.width: 16
                     sourceSize.height: 16
                     smooth: false
+                    opacity: iconMouse.containsMouse || icon.menuOpen ? 1 : 0.86
                 }
 
                 // An item without a usable icon shows its initial.
                 RoleText {
                     anchors.centerIn: parent
                     visible: picture.status !== Image.Ready
+                    role: "label"
                     text: icon.tipText.charAt(0).toUpperCase()
-                    color: iconMouse.containsMouse ? Theme.accent : Theme.fg
+                    color: iconMouse.containsMouse ? Theme.accT : Theme.fg2
                 }
 
                 MouseArea {

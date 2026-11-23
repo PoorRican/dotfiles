@@ -4,10 +4,11 @@ import QtQuick
 import Quickshell.Io
 import qs
 import qs.bar
+import qs.deco
 
-// Drift's recording state. Not a reimplementation: it runs the status script
-// (Config.driftStatusBin, bin/drift-status) once a second and shows what it
-// prints,
+// Drift's recording state, an eye and nothing else. Not a reimplementation: it runs
+// the status script (Config.driftStatusBin, bin/drift-status) once a second and
+// shows what it prints,
 //
 //   { "text": "<glyph>", "class": "recording" | "paused" | "unavailable", "tooltip": "..." }
 //
@@ -16,19 +17,30 @@ import qs.bar
 // click's command finished. Nothing printed, or output that is not JSON, hides
 // the item.
 //
-//   recording    the palette's urgent colour
-//   paused, unavailable   muted
+// The eye is coloured by state, and each state has its own shape as well as its own
+// colour, so the three read apart at a glance:
+//
+//   recording    the open eye in the urgent colour: it is on the air
+//   paused       the open eye in plain secondary text, no colour: Drift is there and
+//                not recording
+//   unavailable  the eye struck through, in the quiet text colour: there is no Drift to
+//                ask (the tray item is missing); the glyph is the script's own for the
+//                other two
 BarItem {
     id: root
 
     property var classes: []
     property string status: ""
+    // The glyph the script printed ("" hides the item).
+    property string glyph: ""
 
-    visible: text !== ""
+    readonly property string state: classes.indexOf("recording") >= 0 ? "recording"
+        : classes.indexOf("paused") >= 0 ? "paused"
+        : classes.indexOf("unavailable") >= 0 ? "unavailable"
+        : "other"
+
+    visible: glyph !== ""
     tooltip: status
-    textColor: classes.indexOf("recording") >= 0 ? Theme.urgent
-        : classes.indexOf("paused") >= 0 || classes.indexOf("unavailable") >= 0 ? Theme.muted
-        : Theme.fg
 
     // The script's output; "" or garbage clears the item.
     function apply(output: string): void {
@@ -39,12 +51,12 @@ BarItem {
             parsed = null;
         }
         if (parsed === null || typeof parsed !== "object" || typeof parsed.text !== "string") {
-            text = "";
+            glyph = "";
             classes = [];
             status = "";
             return;
         }
-        text = parsed.text;
+        glyph = parsed.text;
         classes = Array.isArray(parsed.class) ? parsed.class : (typeof parsed.class === "string" && parsed.class !== "" ? [parsed.class] : []);
         status = typeof parsed.tooltip === "string" ? parsed.tooltip : "";
     }
@@ -62,6 +74,12 @@ BarItem {
             return;
         command.command = [Config.driftBin, verb];
         command.running = true;
+    }
+
+    RecordingEye {
+        anchors.verticalCenter: parent.verticalCenter
+        state: root.state
+        eye: root.glyph
     }
 
     Process {

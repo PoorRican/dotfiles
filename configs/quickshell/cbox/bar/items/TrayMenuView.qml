@@ -19,6 +19,11 @@ import qs.deco
 // Keys: Up/Down or k/j move the mark, Home/End jump, Enter or Space activates,
 // Right or l opens a submenu, Left, h or Backspace goes back. Esc is handled by
 // the drop-down.
+//
+// It draws no glass or frame of its own (the drop-down is the sheet) and lays out in
+// the width it is given. The mark, whether from the keys or the pointer, is a faint
+// accent plate with a short accent bar on its left edge; check boxes are squares and
+// radio buttons diamonds, filled in accent when on.
 FocusScope {
     id: root
 
@@ -26,8 +31,9 @@ FocusScope {
     // The drop-down is open; each time it opens the view starts at the top level.
     property bool opened: false
 
-    readonly property int rowHeight: Theme.fontSize + Theme.pad + 4
-    readonly property int separatorHeight: 9
+    readonly property int rowHeight: 34
+    readonly property int separatorHeight: 13
+    readonly property int inset: 10
     readonly property int maxHeight: Desktop.screen !== null ? Math.round(Desktop.screen.height * 0.6) : 600
 
     // The levels entered below the item's own menu: [{ opener, title }].
@@ -52,7 +58,7 @@ FocusScope {
     }
 
     implicitWidth: 300
-    implicitHeight: (stack.length > 0 ? rowHeight : 0) + Math.min(maxHeight, listHeight) + Theme.pad
+    implicitHeight: inset + (stack.length > 0 ? rowHeight : 0) + Math.min(maxHeight, listHeight) + inset
 
     signal closeRequested
 
@@ -173,30 +179,59 @@ FocusScope {
         }
     }
 
+    // A faint plate with a bar on its left edge: the mark of a row, and of the way back.
+    component MarkPlate: Item {
+        property bool lit: false
+
+        CutShape {
+            anchors.fill: parent
+            stair: true
+            fillColor: parent.lit ? Theme.acc10 : "transparent"
+        }
+
+        Rectangle {
+            x: 0
+            y: 6
+            width: 2
+            height: parent.height - 12
+            color: Theme.accent
+            visible: parent.lit
+        }
+    }
+
     // Back row of a submenu.
     Item {
         id: backRow
 
         visible: root.stack.length > 0
-        x: Theme.border
-        y: Theme.pad / 2
-        width: parent.width - 2 * Theme.border
+        x: root.inset
+        y: root.inset
+        width: parent.width - 2 * root.inset
         height: visible ? root.rowHeight : 0
 
-        Rectangle {
+        MarkPlate {
             anchors.fill: parent
-            color: backMouse.containsMouse ? Theme.bgAlt : "transparent"
+            lit: backMouse.containsMouse
+        }
+
+        Icon {
+            x: 14
+            anchors.verticalCenter: parent.verticalCenter
+            glyph: "\uf104"
+            size: 14
+            color: Theme.accT
         }
 
         RoleText {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
-            anchors.leftMargin: Theme.pad
+            anchors.leftMargin: 40
             anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
+            anchors.rightMargin: 14
             elide: Text.ElideRight
-            text: "\u2039 " + (root.stack.length > 0 ? root.stack[root.stack.length - 1].title : "")
-            color: Theme.accent
+            role: "value"
+            text: root.stack.length > 0 ? root.stack[root.stack.length - 1].title : ""
+            color: Theme.accT
         }
 
         MouseArea {
@@ -211,10 +246,10 @@ FocusScope {
     ListView {
         id: list
 
-        x: Theme.border
-        y: Theme.pad / 2 + backRow.height
-        width: parent.width - 2 * Theme.border
-        height: parent.height - y - Theme.pad / 2
+        x: root.inset
+        y: root.inset + backRow.height
+        width: parent.width - 2 * root.inset
+        height: parent.height - y - root.inset
         clip: true
         interactive: contentHeight > height
         boundsBehavior: Flickable.StopAtBounds
@@ -228,6 +263,9 @@ FocusScope {
 
             readonly property var entry: row.modelData
             readonly property bool isMarked: root.marked === row.index && !row.entry.isSeparator
+            readonly property bool hasButton: !row.entry.isSeparator && row.entry.buttonType !== QsMenuButtonType.None
+            readonly property bool isRadio: row.entry.buttonType === QsMenuButtonType.RadioButton
+            readonly property bool isOn: row.entry.checkState === Qt.Checked
 
             width: list.width
             height: row.entry.isSeparator ? root.separatorHeight : root.rowHeight
@@ -237,37 +275,57 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
                 anchors.right: parent.right
-                anchors.leftMargin: Theme.pad
-                anchors.rightMargin: Theme.pad
+                anchors.leftMargin: 14
+                anchors.rightMargin: 14
                 height: 1
                 color: Theme.edge
             }
 
-            Rectangle {
-                visible: row.isMarked
+            MarkPlate {
+                visible: !row.entry.isSeparator
                 anchors.fill: parent
-                color: Theme.bgAlt
+                lit: row.isMarked
             }
 
-            // Check box / radio button marker.
-            RoleText {
+            // Check box / radio button marker: a diamond for a radio button, a small
+            // square for a check box, solid accent when on.
+            Item {
                 id: mark
 
-                visible: !row.entry.isSeparator && row.entry.buttonType !== QsMenuButtonType.None
+                visible: row.hasButton
+                x: 16
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.leftMargin: Theme.pad
-                text: row.entry.buttonType === QsMenuButtonType.RadioButton
-                    ? (row.entry.checkState === Qt.Checked ? "(o)" : "( )")
-                    : (row.entry.checkState === Qt.Checked ? "[x]" : "[ ]")
-                color: row.entry.enabled ? Theme.accent : Theme.muted
+                width: 12
+                height: 12
+
+                DiamondMark {
+                    anchors.centerIn: parent
+                    visible: row.isRadio
+                    kind: row.isOn ? "solid" : "hollow"
+                    size: 10
+                    color: !row.entry.enabled ? Theme.mutedT : (row.isOn ? Theme.accent : Theme.mutedT)
+                }
+
+                CutShape {
+                    anchors.centerIn: parent
+                    visible: !row.isRadio
+                    width: 10
+                    height: 10
+                    cut: 0
+                    cutTopLeft: false
+                    cutTopRight: false
+                    cutBottomRight: false
+                    cutBottomLeft: false
+                    fillColor: row.isOn && row.entry.enabled ? Theme.accent : "transparent"
+                    frame: "secondary"
+                    lineColor: !row.entry.enabled ? Theme.mutedT : (row.isOn ? Theme.accent : Theme.mutedT)
+                }
             }
 
             Image {
                 visible: !row.entry.isSeparator && row.entry.icon !== "" && !mark.visible
+                x: 14
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                anchors.leftMargin: Theme.pad
                 width: 16
                 height: 16
                 source: row.entry.icon
@@ -279,23 +337,25 @@ FocusScope {
                 visible: !row.entry.isSeparator
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
-                anchors.leftMargin: Theme.pad + 36
+                anchors.leftMargin: 14 + 28
                 anchors.right: arrow.visible ? arrow.left : parent.right
-                anchors.rightMargin: Theme.pad
+                anchors.rightMargin: 14
                 elide: Text.ElideRight
+                role: "value"
                 text: row.entry.text
-                color: !row.entry.enabled ? Theme.muted : (row.isMarked ? Theme.accent : Theme.fg)
+                color: !row.entry.enabled ? Theme.mutedT : (row.isMarked ? Theme.accT : Theme.fg)
             }
 
-            RoleText {
+            Icon {
                 id: arrow
 
                 visible: !row.entry.isSeparator && row.entry.hasChildren
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
-                anchors.rightMargin: Theme.pad
-                text: "\u25b8"
-                color: row.entry.enabled ? Theme.accentDim : Theme.muted
+                anchors.rightMargin: 12
+                glyph: "\uf105"
+                size: 14
+                color: row.entry.enabled ? Theme.accentDim : Theme.mutedT
             }
 
             MouseArea {

@@ -12,6 +12,9 @@ var MONTHS = ["January", "February", "March", "April", "May", "June", "July",
 
 var WEEKDAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 
+// The column heads of the calendar, as the mockup sets them.
+var WEEKDAYS_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
 function make(y, m, d) {
     return { y: y, m: m, d: d };
 }

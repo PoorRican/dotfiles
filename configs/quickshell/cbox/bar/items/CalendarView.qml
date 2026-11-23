@@ -6,9 +6,15 @@ import qs
 import qs.deco
 import "calendar.js" as Cal
 
-// The calendar drop-down's content: one month as a grid (ISO week numbers on
-// the left, Monday first), today filled in the accent colour, and a cursor day
-// that the keys and the mouse move.
+// The calendar drop-down's content: the crown of the clock grown into a shaft
+// (mockup open-solid-gold.png). A compact sunburst behind the month's name, the
+// year in the display numerals, one month as a grid (week numbers on the left,
+// Monday first), today as a solid accent cell with the stair cut, Sundays in accent
+// text, and a cursor day that the keys and the mouse move.
+//
+// It fills the shaft: DropDown kind "shaft", Theme.crown.shaftWidth wide, hanging
+// from the crown's foot, so y 0 here is the horizon of the half-sun. It draws no
+// glass of its own; the bar's polygon is the shaft.
 //
 // Keys: arrows or h/j/k/l move the cursor by a day or a week (crossing into the
 // next month shows it), PageUp/PageDown by a month, Shift+PageUp/PageDown by a
@@ -19,12 +25,14 @@ FocusScope {
     // The drop-down is open; each time it opens the view returns to today.
     property bool opened: false
 
-    readonly property int weekWidth: 36
+    readonly property int weekWidth: 40
     readonly property int cellWidth: 40
-    readonly property int cellHeight: 28
+    readonly property int cellHeight: 40
+    readonly property int gridX: (Theme.crown.shaftWidth - weekWidth - 7 * cellWidth) / 2
+    readonly property int gridY: 142
 
-    implicitWidth: weekWidth + 7 * cellWidth + 2 * Theme.pad
-    implicitHeight: Theme.pad + header.height + weekdays.height + 6 * cellHeight + footer.height + Theme.pad
+    implicitWidth: Theme.crown.shaftWidth
+    implicitHeight: gridY + 6 * cellHeight + 62
 
     SystemClock {
         id: clock
@@ -97,81 +105,144 @@ FocusScope {
         onWheel: event => root.moveMonths(event.angleDelta.y > 0 ? -1 : 1)
     }
 
-    Item {
-        id: header
+    // The sun the crown's half-sun grew into, with its rays fanning under the month.
+    Sunburst {
+        x: 2
+        width: Theme.crown.shaftWidth - 4
+        height: 400
+    }
 
-        x: Theme.pad
-        y: Theme.pad
-        width: parent.width - 2 * Theme.pad
-        height: prevButton.implicitHeight + Theme.pad / 2
+    // The month and the year, centred. Tracking is added after the last glyph, so the
+    // capitals sit half of it left of centre: the item is moved back by that.
+    RoleText {
+        x: tracking / 2
+        y: 30
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        role: "heading"
+        font.letterSpacing: 5
+        text: Cal.MONTHS[root.cursor.m]
+        color: Theme.accT
+    }
 
-        Button {
-            id: prevButton
-            anchors.left: parent.left
-            label: "<"
-            onClicked: root.moveMonths(-1)
+    RoleText {
+        x: tracking / 2
+        y: 46
+        width: parent.width
+        horizontalAlignment: Text.AlignHCenter
+        role: "numeral"
+        text: String(root.cursor.y)
+    }
+
+    component NavButton: Item {
+        id: nav
+
+        property string glyph: ""
+        signal clicked
+
+        width: 34
+        height: 34
+
+        CutShape {
+            anchors.fill: parent
+            stair: true
+            fillColor: navMouse.pressed ? Theme.acc28 : (navMouse.containsMouse ? Theme.acc10 : "transparent")
+            frame: "secondary"
+            lineColor: navMouse.pressed ? Theme.accent : (navMouse.containsMouse ? Theme.accentDim : Theme.edge)
         }
 
-        Button {
-            id: nextButton
-            anchors.left: prevButton.right
-            anchors.leftMargin: Theme.pad / 2
-            label: ">"
-            onClicked: root.moveMonths(1)
-        }
-
-        RoleText {
+        Icon {
             anchors.centerIn: parent
-            text: Cal.MONTHS[root.cursor.m] + " " + root.cursor.y
-            color: Theme.accent
+            glyph: nav.glyph
+            size: 15
+            color: navMouse.containsMouse ? Theme.fg : Theme.fg2
         }
 
-        Button {
-            anchors.right: parent.right
-            label: "today"
-            toggled: Cal.same(root.cursor, root.today)
-            onClicked: root.goToday()
+        MouseArea {
+            id: navMouse
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: nav.clicked()
         }
     }
 
-    Row {
-        id: weekdays
+    NavButton {
+        x: 22
+        y: 54
+        glyph: "\uf104"
+        onClicked: root.moveMonths(-1)
+    }
 
-        x: Theme.pad
-        anchors.top: header.bottom
-        height: Theme.fontSize + Theme.pad
+    NavButton {
+        x: root.width - 22 - width
+        y: 54
+        glyph: "\uf105"
+        onClicked: root.moveMonths(1)
+    }
+
+    // The weekday heads and the two rules of the grid.
+    Item {
+        id: heads
+
+        x: root.gridX
+        y: 112
+        width: root.weekWidth + 7 * root.cellWidth
+        height: 22
 
         RoleText {
             width: root.weekWidth
             height: parent.height
-            verticalAlignment: Text.AlignVCenter
             horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            role: "caption"
+            font.letterSpacing: 1
             text: "Wk"
-            color: Theme.muted
+            color: Theme.mutedT
         }
 
         Repeater {
-            model: Cal.WEEKDAYS
+            model: Cal.WEEKDAYS_SHORT
 
             delegate: RoleText {
                 required property string modelData
                 required property int index
 
+                x: root.weekWidth + index * root.cellWidth
                 width: root.cellWidth
-                height: weekdays.height
-                verticalAlignment: Text.AlignVCenter
+                height: heads.height
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
+                role: "caption"
+                font.letterSpacing: 1
                 text: modelData
-                color: index >= 5 ? Theme.accentDim : Theme.muted
+                color: index === 6 ? Theme.accT : Theme.fg2
             }
         }
+    }
+
+    Rectangle {
+        x: root.gridX + 8
+        y: 134
+        width: root.weekWidth + 7 * root.cellWidth - 16
+        height: 1
+        color: Theme.edge
+    }
+
+    Rectangle {
+        x: root.gridX + root.weekWidth - 1
+        y: root.gridY + 4
+        width: 1
+        height: 6 * root.cellHeight - 8
+        color: Theme.edge
     }
 
     Column {
         id: grid
 
-        x: Theme.pad
-        anchors.top: weekdays.bottom
+        x: root.gridX
+        y: root.gridY
 
         Repeater {
             model: 6
@@ -188,10 +259,12 @@ FocusScope {
                 RoleText {
                     width: root.weekWidth
                     height: root.cellHeight
-                    verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    role: "label"
+                    font.letterSpacing: 0.5
                     text: Cal.pad2(weekRow.week.week)
-                    color: weekRow.holdsToday ? Theme.accent : Theme.muted
+                    color: weekRow.holdsToday ? Theme.accT : Theme.mutedT
                 }
 
                 Repeater {
@@ -209,25 +282,34 @@ FocusScope {
                         width: root.cellWidth
                         height: root.cellHeight
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 1
-                            color: cell.isToday ? Theme.accent : (dayMouse.containsMouse ? Theme.bgAlt : "transparent")
-                            border.width: cell.isCursor ? Theme.border : 0
-                            border.color: Theme.fg
+                        // Today is the one solid cell; the pointer lifts any other to a faint
+                        // plate; the cursor (keys and mouse) is a line round the cell.
+                        CutShape {
+                            x: 1
+                            y: 3
+                            width: root.cellWidth - 2
+                            height: root.cellHeight - 6
+                            stair: true
+                            fillColor: cell.isToday ? Theme.accent : (dayMouse.containsMouse ? Theme.acc10 : "transparent")
+                            frame: cell.isCursor ? "secondary" : "none"
+                            lineColor: cell.isToday ? Theme.fg : Theme.accT
                         }
 
                         RoleText {
                             anchors.centerIn: parent
+                            role: "value"
+                            font.weight: cell.isToday ? Font.Bold : Font.Normal
                             text: cell.day.d
+                            opacity: cell.day.inMonth ? 1 : 0.5
                             color: cell.isToday ? Theme.bg
-                                : !cell.day.inMonth ? Theme.muted
-                                : cell.index >= 5 ? Theme.accentDim
+                                : !cell.day.inMonth ? Theme.mutedT
+                                : cell.index === 6 ? Theme.accT
                                 : Theme.fg
                         }
 
                         MouseArea {
                             id: dayMouse
+
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
@@ -239,14 +321,24 @@ FocusScope {
         }
     }
 
+    // What the keys do, and the way back to today.
     RoleText {
-        id: footer
-
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: grid.bottom
-        height: Theme.fontSize + Theme.pad
+        x: 20
+        y: root.gridY + 6 * root.cellHeight + 18
+        height: todayButton.height
         verticalAlignment: Text.AlignVCenter
-        text: "arrows day  pgup/pgdn month  t today"
-        color: Theme.muted
+        role: "caption"
+        text: "arrows day · pgup/dn month"
+        color: Theme.mutedT
+    }
+
+    Button {
+        id: todayButton
+
+        x: root.width - 20 - width
+        y: root.gridY + 6 * root.cellHeight + 18
+        label: "today"
+        toggled: Cal.same(root.cursor, root.today)
+        onClicked: root.goToday()
     }
 }

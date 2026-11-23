@@ -1,6 +1,7 @@
 import QtQuick
 import qs
 import qs.bar
+import qs.deco
 import qs.dropdown
 import qs.settings.sections
 
@@ -9,15 +10,22 @@ import qs.settings.sections
 BarItem {
     id: root
 
-    text: "\uf013"
+    paddingLeft: 8
+
     tooltip: "settings"
+
+    Icon {
+        glyph: "\uf013"
+        size: 17
+        color: root.tone
+    }
 
     dropDown: DropDown {
         id: settings
 
         name: "settings"
-        implicitWidth: sections.implicitWidth + 2 * Theme.border
-        implicitHeight: sections.implicitHeight + 2 * Theme.border
+        implicitWidth: sections.implicitWidth
+        implicitHeight: sections.implicitHeight
         focusItem: sections
 
         Sections {

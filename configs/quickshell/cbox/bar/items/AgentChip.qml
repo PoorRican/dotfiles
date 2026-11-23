@@ -4,15 +4,21 @@ import QtQuick
 import qs
 import qs.deco
 
-// The indicator of one agent: its initials and a glyph for what it is doing. It
-// reads only AgentSession members (state, errorText, approvalRequests,
-// questions, label), so it works for any adapter.
+// The indicator of one agent: its name and a mark for what it is doing. It reads
+// only AgentSession members (state, errorText, approvalRequests, questions, label),
+// so it works for any adapter. The state is the mark and the frame, never a word:
 //
-//   idle      a dot: ready (filled), connecting (hollow), stopped (small)
-//   working   a spinner, accent
-//   error     "!" on the urgent colour
-//   waiting   "?" on the accent colour, blinking: the agent asks for an approval
-//             or has a question. Beats error and working: it needs the user.
+//   ready          a hollow dimmed-accent diamond, no frame
+//   working        three rising accent diamonds in a stair-cut frame, accentDim line
+//   starting       a hollow diamond in quiet text that breathes (the session is
+//                  connecting), no frame
+//   needs you      a solid accent diamond in an accent-lined frame that breathes: the
+//                  agent asks for an approval or has a question. Beats error and
+//                  working: it needs the user
+//   error          a solid urgent diamond in an urgent-lined, urgent-tinted frame
+//   stopped        a small solid diamond in quiet text, the name quiet too, no frame
+//
+// Hover is a faint accent plate under any of them that has no frame of its own.
 Item {
     id: root
 
@@ -23,24 +29,22 @@ Item {
 
     readonly property bool waiting: session !== null && (session.approvalRequests.length > 0 || session.questions.length > 0)
 
-    // "waiting" | "error" | "working" | "idle"
-    readonly property string kind: session === null ? "idle"
+    // "waiting" | "error" | "working" | "starting" | "ready" | "stopped"
+    readonly property string kind: session === null ? "stopped"
         : waiting ? "waiting"
         : session.state === "error" ? "error"
         : session.state === "working" ? "working"
-        : "idle"
+        : session.state === "connecting" ? "starting"
+        : session.state === "ready" ? "ready"
+        : "stopped"
 
-    // "executive-assistant" -> "EA", "k-research-agent" -> "KRA".
-    readonly property string initials: {
-        const words = (session !== null ? session.label : "").split(/[^A-Za-z0-9]+/).filter(w => w !== "");
-        return words.map(w => w.charAt(0)).join("").substring(0, 3).toUpperCase();
-    }
+    readonly property string agentName: session !== null ? (session.label !== "" ? session.label : session.agentId) : ""
 
     // What the pointer rests on: the full name, the state, and what is wanted.
     readonly property string tipText: {
         if (session === null)
             return "";
-        const name = session.label !== "" ? session.label : session.agentId;
+        const name = agentName;
         if (kind === "waiting") {
             const approval = session.approvalRequests.length > 0 ? session.approvalRequests[0] : null;
             const detail = approval !== null ? approval.title
@@ -54,65 +58,99 @@ Item {
         return name + ": " + (session.state === "ready" ? "idle" : session.state);
     }
 
-    property int tick: 0
-    // Hard blink of the waiting state.
-    property bool lit: true
+    // The frame: only the three states that want to be seen have one.
+    readonly property bool framed: kind === "working" || kind === "waiting" || kind === "error"
+    readonly property color frameFill: kind === "waiting" ? Theme.acc16 : (kind === "error" ? Theme.urg14 : Theme.acc10)
+    readonly property color frameLine: kind === "waiting" ? Theme.accent : (kind === "error" ? Theme.urgent : Theme.accentDim)
 
-    readonly property bool boxed: kind === "waiting" || kind === "error"
-
-    readonly property string glyph: kind === "waiting" ? "?"
-        : kind === "error" ? "!"
-        : kind === "working" ? "|/-\\".charAt(tick % 4)
-        : session !== null && session.state === "connecting" ? "\u25cb"
-        : session !== null && session.state === "stopped" ? "\u00b7"
-        : "\u25cf"
-
-    readonly property color fill: kind === "waiting" ? (lit ? Theme.accent : "transparent")
+    readonly property string markKind: kind === "working" ? "rising" : (kind === "ready" || kind === "starting" ? "hollow" : "solid")
+    readonly property color markColor: kind === "working" || kind === "waiting" ? Theme.accent
         : kind === "error" ? Theme.urgent
-        : "transparent"
+        : kind === "ready" ? Theme.accentDim
+        : Theme.mutedT
+    readonly property real markSize: kind === "stopped" ? 5 : (kind === "waiting" || kind === "error" ? 9 : (kind === "ready" || kind === "starting" ? 9 : 8))
 
-    readonly property color tone: kind === "waiting" ? (lit ? Theme.bg : Theme.accent)
-        : kind === "error" ? Theme.bg
-        : kind === "working" ? Theme.accent
-        : session !== null && session.state === "ready" ? Theme.accentDim
-        : Theme.muted
+    readonly property color nameColor: kind === "stopped" ? Theme.mutedT
+        : kind === "starting" ? Theme.fg2
+        : kind === "error" ? Theme.urgT
+        : Theme.fg
+
+    // 0..1 breath of the states that wait for something.
+    property real breath: 1
+
+    SequentialAnimation on breath {
+        running: (root.kind === "waiting" || root.kind === "starting") && !Theme.crt
+        loops: Animation.Infinite
+        onRunningChanged: {
+            if (!running)
+                root.breath = 1;
+        }
+
+        NumberAnimation {
+            to: root.kind === "starting" ? 0.35 : 0.55
+            duration: 900
+            easing.type: Theme.easeInOut
+        }
+
+        NumberAnimation {
+            to: 1
+            duration: 900
+            easing.type: Theme.easeInOut
+        }
+    }
 
     signal clicked
 
-    implicitWidth: label.implicitWidth + Theme.pad
-    // The bar's strip height; the Row it sits in takes its height from its children.
-    height: Theme.barHeight - Theme.border
+    implicitWidth: 13 + mark.implicitWidth + 11 + label.implicitWidth - label.tracking + 15
+    height: 30
 
-    Timer {
-        running: root.kind === "working"
-        interval: 120
-        repeat: true
-        onTriggered: root.tick += 1
-    }
-
-    Timer {
-        running: root.kind === "waiting"
-        interval: 500
-        repeat: true
-        onTriggered: root.lit = !root.lit
-        onRunningChanged: root.lit = true
-    }
-
-    Rectangle {
+    CutShape {
         anchors.fill: parent
-        anchors.topMargin: 3
-        anchors.bottomMargin: 3
-        color: root.boxed ? root.fill : (root.hovered ? Theme.bgAlt : "transparent")
-        border.width: root.kind === "waiting" ? Theme.border : 0
-        border.color: Theme.accent
+        stair: true
+        fillColor: root.framed ? root.frameFill : (root.hovered ? Theme.acc10 : "transparent")
+        frame: root.framed ? "secondary" : "none"
+        lineColor: root.frameLine
+        opacity: root.kind === "waiting" ? root.breath : 1
+
+        Behavior on fillColor {
+            ColorAnimation {
+                duration: Theme.durBase
+                easing.type: Theme.easeOut
+            }
+        }
+    }
+
+    DiamondMark {
+        id: mark
+
+        x: 13
+        y: Math.round((parent.height - height) / 2)
+        kind: root.markKind
+        size: root.markSize
+        color: root.markColor
+        opacity: root.kind === "starting" || root.kind === "waiting" ? root.breath : 1
+    }
+
+    // Starting: the hollow diamond with a small solid one in it, like a lit core.
+    DiamondMark {
+        x: mark.x + Math.round((mark.implicitWidth - width) / 2)
+        y: mark.y + Math.round((mark.height - height) / 2)
+        visible: root.kind === "starting"
+        kind: "solid"
+        size: 5
+        color: root.markColor
+        opacity: root.breath
     }
 
     RoleText {
         id: label
 
-        anchors.centerIn: parent
-        text: root.glyph + " " + root.initials
-        color: root.hovered && !root.boxed ? Theme.fg : root.tone
+        x: 13 + mark.implicitWidth + 11
+        anchors.verticalCenter: parent.verticalCenter
+        role: "label"
+        font.letterSpacing: 2
+        text: root.agentName
+        color: root.hovered && !root.framed ? Theme.fg : root.nameColor
     }
 
     MouseArea {

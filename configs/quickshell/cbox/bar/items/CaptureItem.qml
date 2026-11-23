@@ -9,8 +9,9 @@ import qs.deco
 
 // Shown only while an application holds a microphone or a video source open: the
 // microphone glyph and/or the camera glyph, in the urgent colour, with the
-// application's name (or the number of applications). The tooltip and the
-// drop-down (IPC name `capture`) list who holds what.
+// application's name (or the number of applications), on an urgent-tinted plate so
+// that it cannot be missed. The tooltip and the drop-down (IPC name `capture`) list
+// who holds what.
 //
 // What counts: an application's PipeWire capture stream whose link to its source
 // is carrying data (Audio.holders). A muted microphone can still be held open, so
@@ -33,7 +34,7 @@ BarItem {
     }
 
     visible: Audio.capturing
-    textColor: Theme.urgent
+    textColor: Theme.urgT
 
     function shorten(name: string): string {
         return name.length > 16 ? name.substring(0, 15) + "\u2026" : name;
@@ -54,37 +55,49 @@ BarItem {
     // The words after the glyphs: the application, or how many.
     readonly property string summary: apps.length === 1 ? shorten(apps[0]) : apps.length + " apps"
 
-    Row {
-        height: Theme.fontSize + 4
-        spacing: Theme.pad / 2
+    // The urgent plate under the item; the plate of hover and of an open drop-down is
+    // BarPlate's, over it.
+    underlay: CutShape {
+        y: 7
+        width: root.width
+        height: Theme.barHeight - 14
+        stair: true
+        cut: 6
+        steps: 2
+        cutTopLeft: true
+        cutTopRight: false
+        cutBottomRight: false
+        cutBottomLeft: false
+        fillColor: Theme.urg14
+    }
 
-        RoleText {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Audio.micInUse
-            text: "\uf130"
-            color: root.tone
-        }
+    Icon {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: Audio.micInUse
+        glyph: "\uf130"
+        color: Theme.urgT
+    }
 
-        RoleText {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Audio.videoInUse
-            text: "\uf03d"
-            color: root.tone
-        }
+    Icon {
+        anchors.verticalCenter: parent.verticalCenter
+        visible: Audio.videoInUse
+        glyph: "\uf03d"
+        color: Theme.urgT
+    }
 
-        RoleText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.summary
-            color: root.tone
-        }
+    RoleText {
+        anchors.verticalCenter: parent.verticalCenter
+        role: "value"
+        text: root.summary
+        color: Theme.fg
     }
 
     dropDown: DropDown {
         id: panel
 
         name: "capture"
-        implicitWidth: content.implicitWidth + 2 * Theme.border
-        implicitHeight: content.implicitHeight + 2 * Theme.border
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
         focusItem: content
 
         CapturePanel {

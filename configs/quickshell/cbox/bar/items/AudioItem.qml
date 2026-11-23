@@ -7,18 +7,26 @@ import qs.bar
 import qs.dropdown
 import qs.deco
 
-// The default output's volume and the default microphone's state in one item:
+// The default output's volume and the default microphone's state in one item, two
+// glyphs and a number:
 //
-//   <speaker> 34%        output volume, or "muted"
-//   <mic> live           the microphone is on
-//   <mic> muted          muted (urgent colour)
-//   <mic> none           there is no input device (dim)
+//   <speaker> 34%        output volume; struck through and quiet while muted; "--" and
+//                        quiet while there is no output device
+//   <mic>                the microphone: the plain glyph while it is live; the glyph
+//                        struck through in urgent on an urgent-tinted cell while it is
+//                        muted; the struck glyph, quiet and alone, when there is no
+//                        input device at all
+//
+// A muted microphone is a thing the user did; a missing one is a fact. So the first is a
+// cell (the shape the urgent workspace and the error agent also use) and the second
+// has no cell and no colour.
 //
 // Scroll over it changes the output volume (5 % a notch), right click toggles the
 // output mute, middle click toggles the microphone mute, left click opens the audio
 // drop-down (IPC name `audio`): devices, volumes, the live input level, and the
-// streams still on a non-default device. The on-screen display for changes made
-// elsewhere (the keyboard's volume keys) is declared here too.
+// streams still on a non-default device. The speaker's part keeps the underline while
+// the drop-down is open; each part has its own hover plate. The on-screen display for
+// changes made elsewhere (the keyboard's volume keys) is declared here too.
 //
 // Whether an application is recording is not shown here: see CaptureItem.
 BarItem {
@@ -26,14 +34,11 @@ BarItem {
 
     readonly property string micState: !Audio.hasInput ? "none" : (Audio.inputMuted ? "muted" : "live")
 
-    // The two parts of the label, glyph included.
-    readonly property string outputText: !Audio.hasOutput ? "\uf026 --"
-        : Audio.outputMuted ? "\uf026 muted"
-        : (Audio.outputVolume < 0.5 ? "\uf027 " : "\uf028 ") + Math.round(Audio.outputVolume * 100) + "%"
-    readonly property string micText: micState === "muted" ? "\uf131 muted" : (micState === "live" ? "\uf130 live" : "\uf130 none")
+    // The pointer is on the microphone's part.
+    readonly property bool overMic: hovered && pointerX >= micPart.x - 5
 
-    // Dim: for the things that are off or absent.
-    readonly property color dim: root.active ? Theme.bg : (root.hovered ? Theme.accent : Theme.muted)
+    plate: false
+    padding: 0
 
     tooltip: {
         const out = Audio.hasOutput
@@ -60,19 +65,49 @@ BarItem {
     onMiddleClicked: Audio.toggleInputMute()
 
     Row {
-        height: Theme.fontSize + 4
-        spacing: Theme.pad
+        spacing: Theme.pad + 2
 
-        RoleText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.outputText
-            color: !Audio.hasOutput || Audio.outputMuted ? root.dim : root.tone
+        // ---- the speaker and the percentage ---------------------------------------------
+        Item {
+            id: speakerPart
+
+            width: 12 + speaker.implicitWidth + 12
+            height: Theme.barHeight
+
+            BarPlate {
+                anchors.fill: parent
+                hovered: root.hovered && !root.overMic
+                active: root.active
+            }
+
+            SpeakerMark {
+                id: speaker
+
+                x: 12
+                anchors.verticalCenter: parent.verticalCenter
+                hasOutput: Audio.hasOutput
+                muted: Audio.outputMuted
+                volume: Audio.outputVolume
+            }
         }
 
-        RoleText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: root.micText
-            color: root.micState === "muted" ? (root.active ? Theme.bg : Theme.urgent) : (root.micState === "none" ? root.dim : root.tone)
+        // ---- the microphone -----------------------------------------------------------------
+        Item {
+            id: micPart
+
+            width: 12 + 16 + 12
+            height: Theme.barHeight
+
+            BarPlate {
+                anchors.fill: parent
+                hovered: root.overMic
+            }
+
+            MicMark {
+                anchors.centerIn: parent
+                state: root.micState
+                hot: root.overMic
+            }
         }
     }
 
@@ -80,8 +115,8 @@ BarItem {
         id: panel
 
         name: "audio"
-        implicitWidth: content.implicitWidth + 2 * Theme.border
-        implicitHeight: content.implicitHeight + 2 * Theme.border
+        implicitWidth: content.implicitWidth
+        implicitHeight: content.implicitHeight
         focusItem: content
 
         AudioPanel {

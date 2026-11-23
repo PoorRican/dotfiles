@@ -5,19 +5,22 @@ import qs.dropdown
 import qs.notifications
 import qs.deco
 
-// The notification bell: how many notifications are unread (nothing at zero), a
-// slashed bell while do-not-disturb is on, a red "!" when another daemon holds
-// org.freedesktop.Notifications. Click opens the drawer (history, actions, clear;
-// drop-down `notifications`); right click toggles do-not-disturb.
+// The notification bell: how many notifications are unread (a small accent badge
+// on its shoulder, nothing at zero), a slashed bell while do-not-disturb is on
+// (quiet, its badge quiet too), an urgent "!" badge on an urgent bell when another
+// daemon holds org.freedesktop.Notifications. Click opens the drawer (history,
+// actions, clear; drop-down `notifications`); right click toggles do-not-disturb.
 BarItem {
     id: root
+
+    // The bell and the gear are a pair, closer than the other items.
+    paddingRight: 8
 
     readonly property bool dnd: NotificationCenter.dnd
     readonly property int unread: NotificationCenter.unread
     readonly property bool blocked: NotificationCenter.blocked
 
-    text: dnd ? "\uf1f6" : "\uf0f3"
-    textColor: blocked ? Theme.urgent : (dnd ? Theme.muted : (unread > 0 ? Theme.accent : Theme.fg))
+    textColor: blocked ? Theme.urgT : (dnd ? Theme.mutedT : Theme.fg)
 
     tooltip: blocked
         ? NotificationCenter.otherName + " (pid " + NotificationCenter.otherPid + ") owns org.freedesktop.Notifications\nthis shell takes over when it exits"
@@ -25,18 +28,19 @@ BarItem {
 
     onRightClicked: NotificationCenter.toggleDnd()
 
-    RoleText {
-        visible: root.blocked || root.unread > 0
-        text: root.blocked ? "!" : String(root.unread)
-        color: root.tone
+    BellMark {
+        dnd: root.dnd
+        blocked: root.blocked
+        unread: root.unread
+        tone: root.tone
     }
 
     dropDown: DropDown {
         id: dropDown
 
         name: "notifications"
-        implicitWidth: drawer.implicitWidth + 2 * Theme.border
-        implicitHeight: drawer.implicitHeight + 2 * Theme.border
+        implicitWidth: drawer.implicitWidth
+        implicitHeight: drawer.implicitHeight
         focusItem: drawer
 
         NotificationDrawer {
@@ -44,7 +48,7 @@ BarItem {
 
             anchors.fill: parent
             opened: dropDown.opened
-            maxBodyHeight: Math.round((Desktop.screen !== null ? Desktop.screen.height : 1000) * 0.7)
+            maxBodyHeight: Math.round((Desktop.screen !== null ? Desktop.screen.height * 0.7 : 700))
         }
     }
 }
