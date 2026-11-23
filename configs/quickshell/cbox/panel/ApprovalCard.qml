@@ -4,8 +4,9 @@ import QtQuick
 import qs
 import qs.deco
 
-// A permission request from the agent, drawn above the composer: title, detail
-// and one button per choice. The deny choice is red (Button `danger`).
+// A permission request from the agent, drawn above the composer as a focused card (the
+// primary line pair: it demands an answer): the word APPROVAL, the title, the detail in
+// a recessed code plane and one button per choice. The deny choice is red (Button `danger`).
 //
 // `request` is { id, title, detail, choices: [{ id, label, kind }] } or null;
 // `queued` counts the requests waiting behind it. The card answers with
@@ -104,71 +105,107 @@ FocusScope {
         event.accepted = handled;
     }
 
-    implicitHeight: column.height + 2 * Theme.border
+    implicitHeight: card.implicitHeight
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.bg
-        border.width: Theme.border
-        border.color: Theme.accent
+    // The card eases in when it appears.
+    onVisibleChanged: {
+        if (visible)
+            enter.restart();
     }
 
-    Column {
-        id: column
+    ParallelAnimation {
+        id: enter
 
-        x: Theme.border
-        y: Theme.border
-        width: root.width - 2 * Theme.border
-
-        Rectangle {
-            width: column.width
-            height: titleText.implicitHeight + Theme.pad
-            color: Theme.bgAlt
-
-            RoleText {
-                id: titleText
-                x: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.accent
-                text: "APPROVAL"
-            }
-
-            RoleText {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.queued > 0
-                color: Theme.muted
-                text: "+" + root.queued + " waiting"
-            }
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.durBase
+            easing.type: Theme.easeOut
         }
 
-        Item {
-            width: column.width
-            height: body.height + 2 * Theme.pad
+        NumberAnimation {
+            target: lift
+            property: "y"
+            from: 8
+            to: 0
+            duration: Theme.durBase
+            easing.type: Theme.easeOut
+        }
+    }
 
-            Column {
-                id: body
+    transform: Translate {
+        id: lift
+    }
 
-                x: Theme.pad
-                y: Theme.pad
-                width: parent.width - 2 * Theme.pad
-                spacing: Theme.pad
+    Card {
+        id: card
+
+        anchors.fill: parent
+        selected: true
+        implicitHeight: column.implicitHeight + 36
+
+        Column {
+            id: column
+
+            x: 22
+            y: 18
+            width: card.width - 44
+            spacing: 12
+
+            Item {
+                width: column.width
+                height: headline.implicitHeight
 
                 RoleText {
-                    width: body.width
-                    wrapMode: Text.Wrap
-                    maximumLineCount: 3
-                    elide: Text.ElideRight
-                    text: root.request ? root.request.title : ""
+                    id: headline
+
+                    role: "label"
+                    color: Theme.accT
+                    text: "approval"
+                }
+
+                RoleText {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: headline.verticalCenter
+                    visible: root.queued > 0
+                    role: "caption"
+                    color: Theme.mutedT
+                    text: "+" + root.queued + " waiting"
+                }
+            }
+
+            RoleText {
+                width: column.width
+                role: "subtitle"
+                wrapMode: Text.Wrap
+                maximumLineCount: 3
+                elide: Text.ElideRight
+                text: root.request ? root.request.title : ""
+            }
+
+            // The detail: what is about to run, in a recessed plane.
+            Item {
+                width: column.width
+                height: detailFlick.height + 24
+                visible: detailText.text !== ""
+
+                CutShape {
+                    anchors.fill: parent
+                    cut: Theme.cutSmall
+                    fillColor: Theme.alpha(Theme.ink, 0.70)
+                    frame: "secondary"
+                    lineColor: Theme.edge
                 }
 
                 Flickable {
                     id: detailFlick
 
-                    width: body.width
+                    x: 14
+                    y: 12
+                    width: parent.width - 28
                     height: Math.min(detailText.implicitHeight, root.maxBodyHeight)
-                    visible: detailText.text !== ""
                     clip: true
                     contentWidth: width
                     contentHeight: detailText.implicitHeight
@@ -176,51 +213,53 @@ FocusScope {
 
                     RoleText {
                         id: detailText
-                        width: detailFlick.width - Theme.pad
+
+                        width: detailFlick.width - 8
                         wrapMode: Text.Wrap
-                        color: Theme.muted
+                        color: Theme.fg2
                         text: root.request && root.request.detail ? root.request.detail : ""
                     }
+                }
 
-                    // Thin scroll indicator, like the transcript's.
-                    Rectangle {
-                        visible: detailFlick.contentHeight > detailFlick.height
-                        x: detailFlick.width - Theme.border
-                        y: detailFlick.contentY + detailFlick.visibleArea.yPosition * detailFlick.height
-                        width: Theme.border
-                        height: Math.max(Theme.pad, detailFlick.visibleArea.heightRatio * detailFlick.height)
-                        color: Theme.edge
+                ScrollMark {
+                    flick: detailFlick
+                    x: parent.width - 8
+                    y: detailFlick.y
+                    height: detailFlick.height
+                }
+            }
+
+            Flow {
+                width: column.width
+                spacing: 8
+
+                Repeater {
+                    model: root.choices
+
+                    delegate: Button {
+                        id: choiceButton
+
+                        required property var modelData
+                        required property int index
+
+                        size: "regular"
+                        label: (choiceButton.index + 1) + "  " + choiceButton.modelData.label
+                        danger: choiceButton.modelData.kind === "deny"
+                        marked: root.activeFocus && root.cursor === choiceButton.index
+                        onClicked: root.choose(choiceButton.index)
                     }
                 }
+            }
 
-                Flow {
-                    width: body.width
-                    spacing: Math.round(Theme.pad / 2)
-
-                    Repeater {
-                        model: root.choices
-
-                        delegate: Button {
-                            id: choiceButton
-
-                            required property var modelData
-                            required property int index
-
-                            label: (choiceButton.index + 1) + " " + choiceButton.modelData.label
-                            danger: choiceButton.modelData.kind === "deny"
-                            marked: root.activeFocus && root.cursor === choiceButton.index
-                            onClicked: root.choose(choiceButton.index)
-                        }
-                    }
-                }
-
-                RoleText {
-                    width: body.width
-                    wrapMode: Text.Wrap
-                    color: Theme.muted
-                    text: root.activeFocus ? "arrows move  \u00b7  Enter or 1-" + Math.max(1, root.choices.length) + " chooses  \u00b7  Esc back"
-                        : "Tab to answer"
-                }
+            RoleText {
+                width: column.width
+                role: "caption"
+                lineHeightMode: Text.ProportionalHeight
+                lineHeight: 1.4
+                wrapMode: Text.Wrap
+                color: Theme.mutedT
+                text: root.activeFocus ? "arrows move  \u00b7  enter or 1-" + Math.max(1, root.choices.length) + " chooses  \u00b7  esc back"
+                    : "tab to answer"
             }
         }
     }

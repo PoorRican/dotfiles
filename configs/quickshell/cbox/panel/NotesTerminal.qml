@@ -117,7 +117,6 @@ Item {
         id: term
 
         anchors.fill: parent
-        anchors.margins: Theme.pad / 2
 
         font.family: Theme.fontFamily
         font.pixelSize: Theme.fontSize

@@ -8,9 +8,10 @@ import qs.deco
 // never takes focus: the composer keeps the keyboard and drives the selection
 // with move(); a click reports picked(index).
 //
-// A skill carries a SKILL tag next to its label so it cannot be mistaken for a
-// built-in command; commands and arguments have none.
-Rectangle {
+// A quiet card: ink, the secondary line, the highlighted row on a faint accent plate
+// with an accent mark at its edge. A skill carries a SKILL tag next to its label so it
+// cannot be mistaken for a built-in command; commands and arguments have none.
+Item {
     id: root
 
     // [{ insert, label, description, kind }]; the caller drops stale lists.
@@ -23,21 +24,26 @@ Rectangle {
         list.currentIndex = Math.max(0, Math.min(list.count - 1, list.currentIndex + delta));
     }
 
-    implicitHeight: list.contentHeight + 2 * Theme.border
-    color: Theme.bg
-    border.width: Theme.border
-    border.color: Theme.accent
+    implicitHeight: list.contentHeight + 12
 
     onItemsChanged: {
         list.currentIndex = 0;
         list.positionViewAtBeginning();
     }
 
+    CutShape {
+        anchors.fill: parent
+        cut: Theme.cutSmall
+        fillColor: Theme.alpha(Theme.ink, 0.96)
+        frame: "secondary"
+        lineColor: Theme.edge
+    }
+
     ListView {
         id: list
 
         anchors.fill: parent
-        anchors.margins: Theme.border
+        anchors.margins: 6
         clip: true
         model: root.items
         highlightMoveDuration: 0
@@ -46,56 +52,85 @@ Rectangle {
 
         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
 
-        delegate: Rectangle {
+        delegate: Item {
             id: entry
 
             required property var modelData
             required property int index
 
-            readonly property int vpad: Math.round(Theme.pad / 2)
             readonly property bool isSkill: modelData.kind === "skill"
+            readonly property bool current: ListView.isCurrentItem
 
             width: list.width
-            height: 2 * entry.vpad + nameText.implicitHeight + descText.implicitHeight
-            color: ListView.isCurrentItem ? Theme.bgAlt : "transparent"
+            height: 14 + nameText.implicitHeight + (descText.text !== "" ? descText.implicitHeight + 2 : 0)
+
+            CutShape {
+                anchors.fill: parent
+                stair: true
+                cut: 4
+                steps: 1
+                fillColor: entry.current ? Theme.acc10 : "transparent"
+            }
+
+            Rectangle {
+                visible: entry.current
+                x: 0
+                y: 6
+                width: 2
+                height: entry.height - 12
+                color: Theme.accent
+            }
 
             RoleText {
                 id: nameText
-                x: Theme.pad
-                y: entry.vpad
-                width: Math.min(implicitWidth, entry.width - 2 * Theme.pad - (tag.visible ? tag.width + Theme.pad : 0))
+
+                x: 14
+                y: 7
+                width: Math.min(implicitWidth, entry.width - 28 - (tag.visible ? tag.width + 10 : 0))
                 elide: Text.ElideRight
-                color: entry.isSkill ? Theme.fg : Theme.accent
+                color: entry.isSkill ? Theme.fg : Theme.accT
                 text: entry.modelData.label || ""
             }
 
-            // Inverse-video tag, like a toggled pre-Lacquer button.
-            Rectangle {
+            // The SKILL tag: a small stair-cut outline in accentDim.
+            Item {
                 id: tag
 
-                anchors.left: nameText.right
-                anchors.leftMargin: Theme.pad
-                anchors.verticalCenter: nameText.verticalCenter
+                x: nameText.x + nameText.width + 10
+                y: nameText.y + Math.round((nameText.implicitHeight - height) / 2)
                 visible: entry.isSkill
-                width: tagText.implicitWidth + Theme.pad
-                height: tagText.implicitHeight
-                color: Theme.accentDim
+                width: tagText.implicitWidth + 14
+                height: 18
+
+                CutShape {
+                    anchors.fill: parent
+                    stair: true
+                    cut: 4
+                    steps: 1
+                    frame: "secondary"
+                    lineColor: Theme.accentDim
+                }
 
                 RoleText {
                     id: tagText
-                    anchors.centerIn: parent
-                    color: Theme.bg
-                    text: "SKILL"
+
+                    x: Math.round((parent.width - inkWidth) / 2)
+                    y: Math.round((parent.height - implicitHeight) / 2)
+                    role: "caption"
+                    color: Theme.accT
+                    text: "skill"
                 }
             }
 
             RoleText {
                 id: descText
-                x: Theme.pad
-                anchors.top: nameText.bottom
-                width: entry.width - 2 * Theme.pad
+
+                x: 14
+                y: nameText.y + nameText.implicitHeight + 2
+                width: entry.width - 28
+                role: "note"
                 elide: Text.ElideRight
-                color: Theme.muted
+                color: Theme.mutedT
                 text: entry.modelData.description || ""
             }
 
@@ -107,13 +142,10 @@ Rectangle {
         }
     }
 
-    // Thin scroll indicator, like the transcript's.
-    Rectangle {
-        visible: list.contentHeight > list.height
-        x: root.width - Theme.border * 2
-        y: Theme.border + list.visibleArea.yPosition * list.height
-        width: Theme.border
-        height: Math.max(Theme.pad, list.visibleArea.heightRatio * list.height)
-        color: Theme.edge
+    ScrollMark {
+        flick: list
+        x: root.width - 6
+        y: 6
+        height: list.height
     }
 }

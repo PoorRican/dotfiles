@@ -4,7 +4,8 @@ import QtQuick
 import qs
 import qs.deco
 
-// Questions the agent asks the user, drawn above the composer.
+// Questions the agent asks the user, drawn above the composer as a focused card (the
+// primary line pair: it demands an answer).
 //
 // `question` is { id, items: [{ id, text, choices: [string], multi }] } or
 // null; `queued` counts the questions waiting behind it. Each item shows its
@@ -268,61 +269,85 @@ FocusScope {
             pick(itemIndex, n);
     }
 
-    implicitHeight: column.height + 2 * Theme.border
+    implicitHeight: card.implicitHeight
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.bg
-        border.width: Theme.border
-        border.color: Theme.accent
+    // The card eases in when it appears.
+    onVisibleChanged: {
+        if (visible)
+            enter.restart();
     }
 
-    Column {
-        id: column
+    ParallelAnimation {
+        id: enter
 
-        x: Theme.border
-        y: Theme.border
-        width: root.width - 2 * Theme.border
-
-        Rectangle {
-            width: column.width
-            height: titleText.implicitHeight + Theme.pad
-            color: Theme.bgAlt
-
-            RoleText {
-                id: titleText
-                x: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.accent
-                text: "QUESTION"
-            }
-
-            RoleText {
-                anchors.right: parent.right
-                anchors.rightMargin: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                visible: root.queued > 0
-                color: Theme.muted
-                text: "+" + root.queued + " waiting"
-            }
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.durBase
+            easing.type: Theme.easeOut
         }
 
-        Item {
-            width: column.width
-            height: body.height + 2 * Theme.pad
+        NumberAnimation {
+            target: lift
+            property: "y"
+            from: 8
+            to: 0
+            duration: Theme.durBase
+            easing.type: Theme.easeOut
+        }
+    }
 
-            Column {
-                id: body
+    transform: Translate {
+        id: lift
+    }
 
-                x: Theme.pad
-                y: Theme.pad
-                width: parent.width - 2 * Theme.pad
-                spacing: Theme.pad
+    Card {
+        id: card
+
+        anchors.fill: parent
+        selected: true
+        implicitHeight: column.implicitHeight + 36
+
+        Column {
+            id: column
+
+            x: 22
+            y: 18
+            width: card.width - 44
+            spacing: 12
+
+            Item {
+                width: column.width
+                height: headline.implicitHeight
+
+                RoleText {
+                    id: headline
+
+                    role: "label"
+                    color: Theme.accT
+                    text: "question"
+                }
+
+                RoleText {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: headline.verticalCenter
+                    visible: root.queued > 0
+                    role: "caption"
+                    color: Theme.mutedT
+                    text: "+" + root.queued + " waiting"
+                }
+            }
+
+            Item {
+                width: column.width
+                height: flick.height
 
                 Flickable {
                     id: flick
 
-                    width: body.width
+                    width: parent.width
                     height: Math.min(itemsColumn.height, root.maxBodyHeight)
                     clip: true
                     contentWidth: width
@@ -332,8 +357,8 @@ FocusScope {
                     Column {
                         id: itemsColumn
 
-                        width: flick.width - Theme.pad
-                        spacing: Theme.pad
+                        width: flick.width - 10
+                        spacing: 18
 
                         Repeater {
                             model: root.items
@@ -348,18 +373,26 @@ FocusScope {
                                 readonly property bool answered: root.isAnswered(block.modelData)
 
                                 width: itemsColumn.width
-                                spacing: Math.round(Theme.pad / 2)
+                                spacing: 10
 
                                 RoleText {
                                     width: block.width
+                                    role: "subtitle"
                                     wrapMode: Text.Wrap
-                                    text: (root.items.length > 1 ? (block.index + 1) + ". " : "") + block.modelData.text
+                                    text: (root.items.length > 1 ? (block.index + 1) + ".  " : "") + block.modelData.text
+                                }
+
+                                RoleText {
+                                    visible: !block.typed
+                                    role: "caption"
+                                    color: Theme.mutedT
+                                    text: block.modelData.multi ? "pick any" : "pick one"
                                 }
 
                                 Flow {
                                     visible: !block.typed
                                     width: block.width
-                                    spacing: Math.round(Theme.pad / 2)
+                                    spacing: 8
 
                                     Repeater {
                                         model: block.typed ? [] : block.modelData.choices
@@ -372,37 +405,73 @@ FocusScope {
 
                                             readonly property bool selected: root.isPicked(block.modelData, choiceButton.modelData)
 
-                                            label: (block.modelData.multi ? (choiceButton.selected ? "[x] " : "[ ] ") : "") + choiceButton.modelData
+                                            size: "regular"
+                                            label: choiceButton.modelData
                                             toggled: choiceButton.selected
                                             marked: root.cursorKey === root.keyOf("choice", block.index, choiceButton.index)
                                             onMarkedChanged: if (marked) root.reveal(choiceButton, block)
                                             onClicked: root.pick(block.index, choiceButton.index)
+
+                                            // A picked choice is solid, and a solid Button shows no keyboard
+                                            // cursor: a ring around it does.
+                                            CutShape {
+                                                x: -4
+                                                y: -4
+                                                width: choiceButton.width + 8
+                                                height: choiceButton.height + 8
+                                                visible: choiceButton.marked && choiceButton.selected
+                                                stair: true
+                                                frame: "secondary"
+                                                lineColor: Theme.fg
+                                            }
                                         }
                                     }
                                 }
 
-                                // Typed item: the composer holds the answer.
+                                // Typed item: the composer holds the answer. A recessed plane says so, and shows
+                                // the answer once there is one.
                                 Item {
                                     visible: block.typed
                                     width: block.width
-                                    height: Math.max(typedText.implicitHeight, editButton.visible ? editButton.height : 0)
+                                    height: Math.max(56, typedText.implicitHeight + 28)
+
+                                    CutShape {
+                                        anchors.fill: parent
+                                        cut: Theme.cutSmall
+                                        fillColor: Theme.alpha(Theme.ink, 0.70)
+                                        frame: "secondary"
+                                        lineColor: block.answered ? Theme.accentDim : Theme.edge
+                                    }
+
+                                    DiamondMark {
+                                        x: 16
+                                        y: Math.round((parent.height - height) / 2)
+                                        kind: block.answered ? "solid" : "hollow"
+                                        color: block.answered ? Theme.accent : Theme.accentDim
+                                        size: block.answered ? 8 : 9
+                                    }
 
                                     RoleText {
                                         id: typedText
-                                        anchors.left: parent.left
-                                        anchors.right: editButton.visible ? editButton.left : parent.right
-                                        anchors.rightMargin: editButton.visible ? Theme.pad : 0
+
+                                        x: 38
+                                        y: Math.round((parent.height - implicitHeight) / 2)
+                                        width: parent.width - 38 - 14 - (editButton.visible ? editButton.width + 8 : 0)
+                                        role: block.answered ? "value" : "note"
                                         wrapMode: Text.Wrap
-                                        color: block.answered ? Theme.fg : Theme.accentDim
-                                        text: block.answered ? "\u25b8 " + root.answers[block.modelData.id]
-                                            : "\u25b8 type the answer in the composer, Enter " + (root.oneShot ? "submits it" : "keeps it")
+                                        color: block.answered ? Theme.fg : Theme.fg2
+                                        text: block.answered ? String(root.answers[block.modelData.id])
+                                            : "Type the answer in the composer, then Enter " + (root.oneShot ? "submits it" : "keeps it")
                                     }
 
                                     Button {
                                         id: editButton
+
                                         anchors.right: parent.right
+                                        anchors.rightMargin: 14
+                                        anchors.verticalCenter: parent.verticalCenter
                                         visible: block.answered
-                                        label: "EDIT"
+                                        label: "edit"
                                         marked: root.cursorKey === root.keyOf("edit", block.index, -1)
                                         onMarkedChanged: if (marked) root.reveal(editButton, block)
                                         onClicked: root.editAnswer(block.index)
@@ -411,44 +480,46 @@ FocusScope {
                             }
                         }
                     }
-
-                    // Thin scroll indicator, like the transcript's.
-                    Rectangle {
-                        visible: flick.contentHeight > flick.height
-                        x: flick.width - Theme.border
-                        y: flick.contentY + flick.visibleArea.yPosition * flick.height
-                        width: Theme.border
-                        height: Math.max(Theme.pad, flick.visibleArea.heightRatio * flick.height)
-                        color: Theme.edge
-                    }
                 }
 
-                Row {
-                    spacing: Math.round(Theme.pad / 2)
+                ScrollMark {
+                    flick: flick
+                    x: parent.width - 2
+                    y: 0
+                    height: flick.height
+                }
+            }
 
-                    Button {
-                        visible: !root.oneShot
-                        label: "SUBMIT"
-                        enabled: root.complete
-                        marked: root.cursorKey === root.keyOf("submit", -1, -1)
-                        onClicked: root.submit()
-                    }
+            Row {
+                spacing: 8
 
-                    Button {
-                        label: "DISMISS"
-                        marked: root.cursorKey === root.keyOf("dismiss", -1, -1)
-                        onClicked: root.dismissed()
-                    }
+                Button {
+                    visible: !root.oneShot
+                    size: "regular"
+                    label: "submit"
+                    enabled: root.complete
+                    marked: root.cursorKey === root.keyOf("submit", -1, -1)
+                    onClicked: root.submit()
                 }
 
-                RoleText {
-                    width: body.width
-                    wrapMode: Text.Wrap
-                    color: Theme.muted
-                    text: root.activeFocus ? "arrows move  \u00b7  Enter picks  \u00b7  Ctrl+Enter submits  \u00b7  Esc back"
-                        : root.wantsText ? "Tab for the buttons"
-                        : "Tab to answer"
+                Button {
+                    size: "regular"
+                    label: "dismiss"
+                    marked: root.cursorKey === root.keyOf("dismiss", -1, -1)
+                    onClicked: root.dismissed()
                 }
+            }
+
+            RoleText {
+                width: column.width
+                role: "caption"
+                lineHeightMode: Text.ProportionalHeight
+                lineHeight: 1.4
+                wrapMode: Text.Wrap
+                color: Theme.mutedT
+                text: root.activeFocus ? "arrows move  \u00b7  enter picks  \u00b7  " + (root.oneShot ? "" : "ctrl+enter submits  \u00b7  ") + "esc back"
+                    : root.wantsText ? "tab for the buttons"
+                    : "tab to answer"
             }
         }
     }

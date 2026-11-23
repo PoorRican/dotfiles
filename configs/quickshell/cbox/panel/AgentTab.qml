@@ -2,12 +2,17 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Qt.labs.folderlistmodel
+import Quickshell
 import qs
 import qs.deco
 import qs.agent
 
-// One agent: transcript, composer, status area, session controls, and the
-// requests the agent is waiting on. Renders an AgentSession owned by the Agents
+// One agent, from the top: the status block (the recessed plane: MODEL and MODE, which open
+// their pickers, CONTEXT as a gauge, the working directory, and a STATE row for what the
+// tab's mark cannot say), the session controls (title, NEW, SESSIONS, SKILLS), the
+// transcript with the skyscraper drawing behind it, the requests the agent is waiting on, and
+// the composer with its send and stop buttons. Renders an AgentSession owned by the Agents
 // singleton (it keeps running while the panel is hidden); this tab holds only
 // view state and knows nothing of how the agent is reached.
 //
@@ -18,6 +23,11 @@ import qs.agent
 // move, Tab completes and goes on to the next stage, Enter completes and closes
 // the list (a list item is always highlighted, so Enter sends only when no list
 // is up), Esc dismisses the list.
+// Ctrl+D opens the directory picker (the folder row of the status block does too): the
+// directories the agents already use, the home directory and the wiki, and, once a path is
+// typed, the directories under it. Picking one writes it into the agent's profile in
+// Settings.agentProfiles, the way the settings' agents page does, and agent/Agents.qml
+// restarts that one agent there. It is off while the agent works or connects.
 // Pickers: Up/Down/PageUp/PageDown/Home/End move, typing filters, Enter picks,
 // Esc closes.
 // Approval and question cards sit above the composer. Tab in the composer
@@ -50,7 +60,7 @@ Item {
     // working. Other states (connecting also covers a session switch) are not.
     readonly property bool canSend: agentState === "ready" || agentState === "working"
 
-    // "" (closed), "sessions", "modes", "models" or "skills".
+    // "" (closed), "sessions", "modes", "models", "skills" or "directories".
     property string pickerKind: ""
     readonly property bool pickerOpen: pickerKind !== ""
 
@@ -193,7 +203,7 @@ Item {
     // ---- pickers -------------------------------------------------------------
 
     function openPicker(kind: string): void {
-        if (!session || (kind === "modes" && !hasModes))
+        if (!session || (kind === "modes" && !hasModes) || (kind === "directories" && !canChangeDir))
             return;
         if (kind === "sessions") {
             session.refreshSessions();
@@ -246,7 +256,22 @@ Item {
         case "skills":
             insertSkill(item.id);
             break;
+        case "directories":
+            changeDirectory(item.id);
+            break;
         }
+    }
+
+    // The agent restarts in `path`: its profile gets the new directory, as the settings' agents
+    // page writes it (the whole list, every other field as it was), and agent/Agents.qml brings
+    // the running session in line.
+    function changeDirectory(path: string): void {
+        if (!session || path === session.cwd)
+            return;
+        const id = session.agentId;
+        Settings.set("agentProfiles", Config.profiles.map(p => ({
+            id: p.id, label: p.label, cwd: p.id === id ? path : p.cwd, approvals: p.approvals, adapter: p.adapter
+        })));
     }
 
     function stamp(value): string {
@@ -282,6 +307,8 @@ Item {
             return (session.skills || []).map(k => ({
                 id: k.name, name: k.name, detail: k.description, current: false
             }));
+        case "directories":
+            return directoryItems;
         default:
             return [];
         }
@@ -303,12 +330,107 @@ Item {
             hint: "Ctrl+L  \u00b7  Enter selects  \u00b7  type to filter  \u00b7  Esc closes",
             empty: "the agent offers no models"
         },
+        "directories": {
+            title: "DIRECTORY",
+            hint: "Ctrl+D  \u00b7  Enter restarts this agent there  \u00b7  type a path to browse, Tab goes into it  \u00b7  Esc closes",
+            empty: "no directory under that path"
+        },
         "skills": {
             title: "SKILLS",
             hint: "Ctrl+K  \u00b7  type to filter  \u00b7  Enter puts /<name> in the composer (nothing is sent)",
             empty: root.skillsPending ? "loading skills\u2026" : "no skills for this profile"
         }
     })
+
+    // ---- directories ---------------------------------------------------------
+
+    // The agent may change directory when that does not cut a turn short: a restart stops it.
+    readonly property bool canChangeDir: !!session && (agentState === "ready" || agentState === "stopped" || agentState === "error")
+
+    // What is typed in the open directory picker.
+    readonly property string typedPath: pickerKind === "directories" ? choice.filter : ""
+
+    function expandHome(path: string): string {
+        return path === "~" || path.startsWith("~/") ? home + path.substring(1) : path;
+    }
+
+    function showHome(path: string): string {
+        return home !== "" && (path === home || path.startsWith(home + "/")) ? "~" + path.substring(home.length) : path;
+    }
+
+    // A path as the user typed them: absolute when they began with "/", otherwise with ~.
+    function shownPath(path: string): string {
+        return typedPath.startsWith("/") ? path : showHome(path);
+    }
+
+    // The directory whose children the typed path points into: the typed one when it ends in a
+    // "/", else the one above it. "" while nothing path-like is typed.
+    readonly property string browseDir: {
+        const t = typedPath;
+        if (t === "~")
+            return home;
+        if (!t.startsWith("/") && !t.startsWith("~/"))
+            return "";
+        const abs = expandHome(t);
+        if (abs.endsWith("/"))
+            return abs.length > 1 ? abs.replace(/\/+$/, "") : "/";
+        const i = abs.lastIndexOf("/");
+        return i <= 0 ? "/" : abs.substring(0, i);
+    }
+
+    // The directory names under browseDir.
+    property var browsed: []
+
+    function refreshBrowsed(): void {
+        if (folders.status !== FolderListModel.Ready || browseDir === "") {
+            browsed = [];
+            return;
+        }
+        const names = [];
+        for (let i = 0; i < folders.count && i < 400; ++i)
+            names.push(folders.get(i, "fileName"));
+        browsed = names;
+    }
+
+    FolderListModel {
+        id: folders
+
+        folder: root.browseDir === "" ? "file:///" : "file://" + root.browseDir.split("/").map(encodeURIComponent).join("/")
+        showFiles: false
+        showDirs: true
+        showDotAndDotDot: false
+        showHidden: root.typedPath.substring(root.typedPath.lastIndexOf("/") + 1).startsWith(".")
+        sortField: FolderListModel.Name
+
+        onStatusChanged: root.refreshBrowsed()
+        onCountChanged: root.refreshBrowsed()
+    }
+
+    onBrowseDirChanged: refreshBrowsed()
+
+    // The rows of the directory picker: the agent's own directory, those of the other agents, the
+    // home directory and the wiki, then what lies under the typed path.
+    readonly property var directoryItems: {
+        const rows = [];
+        const seen = {};
+        const add = (path, why) => {
+            if (path === "" || seen[path] === true)
+                return;
+            seen[path] = true;
+            rows.push({ id: path, name: shownPath(path), detail: why, current: !!session && path === session.cwd });
+        };
+        if (session)
+            add(session.cwd, "this agent");
+        for (const p of Config.profiles) {
+            if (!session || p.id !== session.agentId)
+                add(p.cwd, p.label);
+        }
+        add(home, "home");
+        add(Config.wikiDir.replace(/\/+$/, ""), "wiki");
+        for (const name of browsed)
+            add((browseDir === "/" ? "" : browseDir) + "/" + name, "");
+        return rows;
+    }
 
     // ---- status area ---------------------------------------------------------
 
@@ -334,27 +456,77 @@ Item {
 
     readonly property var usage: session ? session.usage : null
     readonly property real usageFraction: usage && usage.size > 0 ? usage.used / usage.size : 0
-    readonly property string usageText: {
-        if (usage === null || usage === undefined)
-            return "";
-        const size = usage.size > 0 ? "/" + kilo(usage.size) + " " + Math.round(usageFraction * 100) + "%" : "";
-        return "ctx " + kilo(usage.used) + size;
-    }
+    readonly property string usageCounts: usage && usage.size > 0 ? kilo(usage.used) + " of " + kilo(usage.size) : (usage ? kilo(usage.used) : "")
 
+    // The state the status block names in words: the ones the tab's mark cannot say.
+    readonly property bool stateShown: agentState === "connecting" || agentState === "error" || agentState === "stopped"
     readonly property string statusText: {
         switch (agentState) {
-        case "connecting": return "connecting";
-        case "ready": return "ready";
-        case "working": return "working";
-        case "error": return "error: " + (session && session.errorText !== "" ? session.errorText : "unknown");
-        default: return "stopped";
+        case "connecting": return "Connecting\u2026";
+        case "error": return session && session.errorText !== "" ? session.errorText : "Unknown error";
+        default: return "Stopped";
         }
     }
 
-    readonly property color statusColor: agentState === "error" ? Theme.urgent
-        : agentState === "working" ? Theme.accent
-        : agentState === "ready" ? Theme.accentDim
-        : Theme.muted
+    // The working directory, with the home directory as ~ and the last name set apart.
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property string cwdShort: {
+        const c = session ? session.cwd : "";
+        return home !== "" && (c === home || c.indexOf(home + "/") === 0) ? "~" + c.substring(home.length) : c;
+    }
+    readonly property int cwdSlash: cwdShort.lastIndexOf("/")
+
+    // The skyscraper behind the transcript: faint, and gone once the text reaches it.
+    readonly property real skyOpacity: {
+        const filled = Math.min(list.contentHeight, list.height);
+        const reach = filled - (sky.y - 24);
+        return Math.max(0, Math.min(1, 1 - reach / 96));
+    }
+
+    // Room above a transcript row: a run of tool calls sits close together.
+    function gapAbove(index: int, kind: string): int {
+        if (index <= 0 || !session)
+            return 0;
+        const before = session.messages.get(index - 1).kind;
+        if (kind === "tool" && before === "tool")
+            return 10;
+        if (kind === "notice" || before === "notice")
+            return 22;
+        return 32;
+    }
+
+    // The last row is a tool call that is still running: it carries its own working mark.
+    property bool toolRunning: false
+
+    function refreshTail(): void {
+        const rows = session ? session.messages : null;
+        const last = rows && rows.count > 0 ? rows.get(rows.count - 1) : null;
+        toolRunning = last !== null && last.kind === "tool" && last.status === "in_progress";
+    }
+
+    onSessionChanged: refreshTail()
+
+    Connections {
+        target: root.session ? root.session.messages : null
+
+        function onDataChanged(): void {
+            root.refreshTail();
+        }
+
+        function onRowsInserted(): void {
+            root.refreshTail();
+        }
+
+        function onRowsRemoved(): void {
+            root.refreshTail();
+        }
+
+        function onModelReset(): void {
+            root.refreshTail();
+        }
+    }
+
+    readonly property bool showWorking: working && !toolRunning
 
     onActiveChanged: {
         if (active) {
@@ -363,6 +535,13 @@ Item {
         } else {
             pickerKind = "";
         }
+    }
+
+    // A card that held the keyboard and was withdrawn by the agent (not answered here, which hands
+    // the keyboard on in afterAnswer) leaves it nowhere: the composer takes it.
+    onCardUpChanged: {
+        if (!cardUp && active && !pickerOpen)
+            composer.forceActiveFocus();
     }
 
     // A picker for modes cannot stay open once the agent has none.
@@ -427,23 +606,184 @@ Item {
     }
 
     Shortcut {
+        sequence: "Ctrl+D"
+        enabled: root.active && root.canChangeDir
+        onActivated: root.togglePicker("directories")
+    }
+
+    Shortcut {
         sequence: "Ctrl+K"
         enabled: root.active && !!root.session && root.canSend
         onActivated: root.togglePicker("skills")
     }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Theme.pad
-        spacing: Theme.pad
+        id: column
 
-        // Session controls.
+        anchors.fill: parent
+        anchors.leftMargin: 26
+        anchors.rightMargin: 26
+        anchors.topMargin: 25
+        anchors.bottomMargin: 28
+        spacing: 0
+
+        // The status block: the recessed plane of the mockups. MODEL (and MODE) open their
+        // pickers; CONTEXT is the gauge and its percentage; the folder is the working directory.
+        // A state the tab's mark cannot say (connecting, error, stopped) takes a row of its own.
+        Card {
+            id: status
+
+            Layout.fillWidth: true
+            Layout.preferredHeight: statusColumn.implicitHeight + 32
+
+            ColumnLayout {
+                id: statusColumn
+
+                x: 22
+                y: 16
+                width: status.width - 44
+                spacing: 4
+
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(26, stateText.implicitHeight + 6)
+                    visible: root.stateShown
+
+                    RoleText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "label"
+                        color: Theme.mutedT
+                        text: "state"
+                    }
+
+                    DiamondMark {
+                        x: 104
+                        anchors.verticalCenter: parent.verticalCenter
+                        kind: root.agentState === "error" ? "solid" : "hollow"
+                        color: root.agentState === "error" ? Theme.urgent : Theme.mutedT
+                    }
+
+                    RoleText {
+                        id: stateText
+
+                        x: 104 + 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - x
+                        role: "value"
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 3
+                        elide: Text.ElideRight
+                        color: root.agentState === "error" ? Theme.urgT : Theme.fg2
+                        text: root.statusText
+                    }
+                }
+
+                StatusChip {
+                    Layout.fillWidth: true
+                    visible: root.hasModels
+                    enabled: root.canSend
+                    toggled: root.pickerKind === "models"
+                    label: "model"
+                    value: root.session ? root.nameOf(root.session.models, root.session.modelId) : ""
+                    onClicked: root.togglePicker("models")
+                }
+
+                StatusChip {
+                    Layout.fillWidth: true
+                    visible: root.hasModes
+                    enabled: root.canSend
+                    toggled: root.pickerKind === "modes"
+                    label: "mode"
+                    value: root.session ? root.nameOf(root.session.modes, root.session.modeId) : ""
+                    onClicked: root.togglePicker("modes")
+                }
+
+                // Context window use; absent until the agent reports it.
+                Item {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 26
+                    visible: root.usage !== null && root.usage !== undefined
+
+                    RoleText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "label"
+                        color: Theme.mutedT
+                        text: "context"
+                    }
+
+                    RoleText {
+                        id: percent
+
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        role: "value"
+                        color: root.usageFraction >= 0.9 ? Theme.urgT : Theme.accT
+                        text: Math.round(root.usageFraction * 100) + "%"
+                    }
+
+                    RoleText {
+                        id: counts
+
+                        anchors.right: percent.left
+                        anchors.rightMargin: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: parent.width > 380
+                        role: "note"
+                        color: Theme.mutedT
+                        text: root.usageCounts
+                    }
+
+                    Gauge {
+                        x: 104
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.max(40, Math.min(190, (counts.visible ? counts.x : percent.x) - 14 - 104))
+                        value: root.usageFraction
+                        tone: root.usageFraction >= 0.9 ? Theme.urgent : Theme.accent
+                        solid: root.usageFraction >= 0.75
+                    }
+                }
+
+                // The working directory: the folder row opens the directory picker.
+                StatusChip {
+                    Layout.fillWidth: true
+                    visible: root.cwdShort !== ""
+                    enabled: root.canChangeDir
+                    toggled: root.pickerKind === "directories"
+                    glyph: "\uf07b"
+                    role: "code"
+                    elideMode: Text.ElideLeft
+                    value: root.cwdShort.substring(0, root.cwdSlash + 1)
+                    tail: root.cwdShort.substring(root.cwdSlash + 1)
+                    onClicked: root.togglePicker("directories")
+                }
+            }
+        }
+
+        // Session controls: the session's title, and the buttons that start a new one or open a picker.
         RowLayout {
             Layout.fillWidth: true
-            spacing: Theme.pad
+            Layout.topMargin: 14
+            Layout.preferredHeight: 28
+            spacing: 8
+
+            RoleText {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                role: "value"
+                elide: Text.ElideRight
+                color: Theme.fg2
+                text: root.session && root.session.sessionTitle !== "" ? root.session.sessionTitle : "(untitled)"
+            }
 
             Button {
-                label: "NEW"
+                visible: root.agentState === "stopped"
+                label: "start"
+                enabled: !!root.session
+                onClicked: root.session.start()
+            }
+
+            GhostButton {
+                label: "new"
                 enabled: !!root.session && root.agentState !== "connecting"
                 onClicked: {
                     root.closePicker();
@@ -451,153 +791,78 @@ Item {
                 }
             }
 
-            Button {
-                label: "SESSIONS"
+            GhostButton {
+                label: "sessions"
                 toggled: root.pickerKind === "sessions"
                 enabled: !!root.session
                 onClicked: root.togglePicker("sessions")
             }
 
-            Button {
-                label: "SKILLS"
+            GhostButton {
+                label: "skills"
                 toggled: root.pickerKind === "skills"
                 enabled: !!root.session && root.canSend
                 onClicked: root.togglePicker("skills")
             }
-
-            RoleText {
-                Layout.fillWidth: true
-                Layout.minimumWidth: 0
-                elide: Text.ElideRight
-                color: Theme.muted
-                text: root.session && root.session.sessionTitle !== "" ? root.session.sessionTitle : "(untitled)"
-            }
-
-            Button {
-                visible: root.working
-                label: "CANCEL"
-                danger: true
-                onClicked: root.session.cancel()
-            }
-
-            Button {
-                visible: root.agentState === "stopped"
-                label: "START"
-                enabled: !!root.session
-                onClicked: root.session.start()
-            }
         }
 
-        // Status area: agent state and context usage, then mode and model.
-        Rectangle {
-            Layout.fillWidth: true
-            implicitHeight: statusColumn.implicitHeight + Theme.pad
-            color: Theme.bgAlt
-
-            Rectangle {
-                width: Theme.border
-                height: parent.height
-                color: root.statusColor
-            }
-
-            ColumnLayout {
-                id: statusColumn
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.border + Theme.pad
-                anchors.rightMargin: Theme.pad
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: Math.round(Theme.pad / 2)
-
-                Item {
-                    Layout.fillWidth: true
-                    implicitHeight: Math.max(statusLabel.implicitHeight, usageLabel.implicitHeight)
-
-                    RoleText {
-                        id: statusLabel
-                        anchors.left: parent.left
-                        anchors.right: usageLabel.visible ? usageLabel.left : parent.right
-                        anchors.rightMargin: usageLabel.visible ? Theme.pad : 0
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                        color: root.statusColor
-                        text: root.statusText
-                    }
-
-                    // Context window use; absent until the agent reports it.
-                    RoleText {
-                        id: usageLabel
-                        anchors.right: parent.right
-                        visible: root.usageText !== ""
-                        color: root.usageFraction >= 0.9 ? Theme.urgent
-                            : root.usageFraction >= 0.75 ? Theme.accent
-                            : Theme.muted
-                        text: root.usageText
-                    }
-                }
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    visible: root.hasModes || root.hasModels
-                    spacing: Theme.pad
-
-                    StatusChip {
-                        id: modeChip
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        Layout.maximumWidth: implicitWidth
-                        visible: root.hasModes
-                        enabled: root.canSend
-                        toggled: root.pickerKind === "modes"
-                        label: "mode"
-                        value: root.session ? root.nameOf(root.session.modes, root.session.modeId) : ""
-                        onClicked: root.togglePicker("modes")
-                    }
-
-                    StatusChip {
-                        id: modelChip
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        Layout.maximumWidth: implicitWidth
-                        visible: root.hasModels
-                        enabled: root.canSend
-                        toggled: root.pickerKind === "models"
-                        label: "model"
-                        value: root.session ? root.nameOf(root.session.models, root.session.modelId) : ""
-                        onClicked: root.togglePicker("models")
-                    }
-
-                    // Takes the slack so the chips sit left.
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                    }
-                }
-            }
-        }
-
-        // Transcript.
+        // Transcript, with the skyscraper behind it, the completion list above the composer and
+        // the pickers over the top.
         Item {
+            id: view
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: 20
+            clip: true
+
+            Skyscraper {
+                id: sky
+
+                drawScale: 0.84
+                x: Math.round((view.width - width) / 2)
+                y: view.height - height - 22
+                opacity: root.skyOpacity
+
+                Behavior on opacity {
+                    NumberAnimation { duration: Theme.durBase; easing.type: Theme.easeOut }
+                }
+            }
 
             ListView {
                 id: list
 
                 anchors.fill: parent
-                anchors.rightMargin: Theme.pad
+                anchors.leftMargin: 8
+                anchors.rightMargin: 10
                 clip: true
-                spacing: Theme.pad
+                spacing: 0
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.session ? root.session.messages : null
 
                 delegate: MessageRow {
+                    required property int index
                     required property string text
 
                     width: list.width
                     body: text
+                    agentName: root.session ? root.session.label : ""
+                    topGap: root.gapAbove(index, kind)
+                    active: root.working && index === list.count - 1
+                }
+
+                // The working mark after the last row while the turn runs.
+                footer: Item {
+                    width: list.width
+                    height: root.showWorking ? 50 : 0
+
+                    WorkingMark {
+                        x: 26
+                        y: 20
+                        size: 8
+                        running: root.showWorking && root.active
+                        visible: root.showWorking
+                    }
                 }
 
                 onCountChanged: if (root.stick) Qt.callLater(() => positionViewAtEnd())
@@ -606,14 +871,11 @@ Item {
                 onAtYEndChanged: if (atYEnd) root.stick = true
             }
 
-            // Thin scroll indicator.
-            Rectangle {
-                visible: list.contentHeight > list.height
-                x: parent.width - Theme.border
-                y: list.visibleArea.yPosition * parent.height
-                width: Theme.border
-                height: Math.max(Theme.pad, list.visibleArea.heightRatio * parent.height)
-                color: Theme.edge
+            ScrollMark {
+                flick: list
+                x: view.width - 3
+                y: 0
+                height: view.height
             }
 
             // Completion list, above the composer.
@@ -645,7 +907,8 @@ Item {
                 title: root.pickerOpen ? root.pickerSpec[root.pickerKind].title : ""
                 hint: root.pickerOpen ? root.pickerSpec[root.pickerKind].hint : ""
                 emptyText: root.pickerOpen ? root.pickerSpec[root.pickerKind].empty : ""
-                detailBelow: root.pickerKind !== "models"
+                detailBelow: root.pickerKind !== "models" && root.pickerKind !== "directories"
+                completable: root.pickerKind === "directories"
 
                 onPicked: item => root.choose(item)
                 onDismissed: root.closePicker()
@@ -657,6 +920,7 @@ Item {
             id: approvalCard
 
             Layout.fillWidth: true
+            Layout.topMargin: 12
             visible: root.approvalUp
             request: root.approvalUp ? root.approvalList[0] : null
             queued: Math.max(0, root.approvalList.length - 1)
@@ -675,6 +939,7 @@ Item {
             id: questionCard
 
             Layout.fillWidth: true
+            Layout.topMargin: 12
             visible: root.questionUp
             question: root.questionUp ? root.questionList[0] : null
             queued: Math.max(0, root.questionList.length - 1)
@@ -695,20 +960,36 @@ Item {
             onStepped: step => root.stepCard(questionCard, step)
         }
 
-        // Composer.
-        Rectangle {
+        // Composer: the recessed field, the hints in capitals, the send button, and while the
+        // agent works the stop button beside it.
+        Item {
+            id: field
+
+            readonly property int sendX: width - 14 - 46
+
             Layout.fillWidth: true
-            implicitHeight: Math.min(composerMax, composer.contentHeight + 2 * Theme.pad)
-            readonly property int composerMax: Math.round(Theme.fontSize * 1.4) * 8 + 2 * Theme.pad
-            color: Theme.bgAlt
-            border.width: Theme.border
-            border.color: composer.activeFocus ? Theme.accent : Theme.edge
+            Layout.topMargin: 16
+            Layout.preferredHeight: Math.min(22 + 8 * 26 + 62, Math.max(112, 22 + composer.contentHeight + 62))
+
+            CutShape {
+                anchors.fill: parent
+                cut: Theme.cutSmall
+                fillColor: Theme.alpha(Theme.ink, 0.70)
+                frame: "secondary"
+                lineColor: composer.activeFocus ? Theme.accentDim : Theme.edge
+
+                Behavior on lineColor {
+                    ColorAnimation { duration: Theme.durFast }
+                }
+            }
 
             Flickable {
                 id: composerFlick
 
-                anchors.fill: parent
-                anchors.margins: Theme.pad
+                x: 24
+                y: 22
+                width: field.width - 24 - 24
+                height: field.height - 22 - 62
                 clip: true
                 contentWidth: width
                 contentHeight: composer.contentHeight
@@ -730,14 +1011,14 @@ Item {
                     selectionColor: Theme.accentDim
                     selectedTextColor: Theme.bg
                     cursorDelegate: Rectangle {
-                        width: Math.round(Theme.fontSize * 0.6)
+                        width: 2
                         color: Theme.accent
-                        opacity: 0.6
                     }
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSize
-                    font.hintingPreference: Font.PreferFullHinting
-                    renderType: TextEdit.NativeRendering
+                    font.family: Theme.roles.body.family
+                    font.pixelSize: Theme.roles.body.size
+                    font.weight: Theme.roles.body.weight
+                    font.letterSpacing: Theme.roles.body.spacing * Theme.roles.body.size
+                    renderType: TextEdit.QtRendering
                     selectByMouse: true
                     // Enabled only while the agent can take a prompt; a draft
                     // survives (and stays selectable) while it connects.
@@ -761,14 +1042,69 @@ Item {
                     RoleText {
                         visible: composer.text.length === 0
                         width: composer.width
+                        role: "body"
+                        font.italic: true
                         elide: Text.ElideRight
-                        color: Theme.muted
-                        text: root.questionUp && questionCard.wantsText ? "answer: " + questionCard.textPrompt
-                            : root.working ? "queue a follow-up  \u00b7  Enter sends, CANCEL interrupts"
-                            : root.canSend ? "message  \u00b7  / commands  \u00b7  Enter sends, Shift+Enter newline"
-                            : root.agentState === "connecting" ? "connecting\u2026"
-                            : "agent not running"
+                        color: Theme.fg2
+                        text: root.questionUp && questionCard.wantsText ? "Answer: " + questionCard.textPrompt
+                            : root.working ? "Queue a follow-up\u2026"
+                            : root.canSend ? "Message " + (root.session ? root.session.label : "") + "\u2026"
+                            : root.agentState === "connecting" ? "Connecting\u2026"
+                            : "Agent not running"
                     }
+                }
+            }
+
+            // The hints, in capitals.
+            RoleText {
+                x: 24
+                y: field.height - 14 - 23 - Math.round(implicitHeight / 2)
+                width: Math.max(0, (stop.visible ? stop.x : send.x) - 12 - x)
+                role: "caption"
+                elide: Text.ElideRight
+                color: Theme.fg2
+                visible: root.canSend
+                text: root.questionUp && questionCard.wantsText ? "enter answers the question"
+                    : root.working ? "enter queues a follow-up  \u00b7  stop interrupts"
+                    : "/ commands  \u00b7  enter sends  \u00b7  shift+enter newline"
+            }
+
+            // Stop, while the agent works.
+            Button {
+                id: stop
+
+                x: field.sendX - 8 - 46
+                y: field.height - 14 - 46
+                width: 46
+                height: 46
+                visible: root.working
+                danger: true
+                onClicked: root.session.cancel()
+
+                Icon {
+                    anchors.centerIn: parent
+                    glyph: "\uf04d"
+                    size: 18
+                    color: Theme.urgT
+                }
+            }
+
+            Button {
+                id: send
+
+                x: field.sendX
+                y: field.height - 14 - 46
+                width: 46
+                height: 46
+                kind: "primary"
+                enabled: root.canSend
+                onClicked: root.submit()
+
+                Icon {
+                    anchors.centerIn: parent
+                    glyph: "\uf062"
+                    size: 20
+                    color: send.enabled ? Theme.bg : Theme.mutedT
                 }
             }
         }

@@ -12,12 +12,17 @@ import qs.crt
 
 // The left side panel: agent tabs (one per Config.profiles entry) plus `today`.
 //
-// Overlay mode (default): a layer-shell window over everything, over fullscreen
-// windows too, that takes the keyboard when it opens; Esc or a click outside
+// The panel is a free-floating glass sheet `margin` px from the screen's edges (the
+// layer-shell window is larger by the room of the sheet's soft shadow and passes the
+// pointer through outside the sheet: PanelContent has the drawing).
+//
+// Overlay mode (default): the sheet slides in over everything, over fullscreen
+// windows too, and takes the keyboard when it opens; Esc or a click outside
 // closes it (a HyprlandFocusGrab on the panel window reports the outside click).
-// Pinned: the panel reserves its width (exclusive zone) so tiled windows sit
-// beside it, still above a fullscreen window, takes keyboard focus on demand, and
-// ignores Esc / outside clicks.
+// Pinned: the same sheet at the same margin, but the window reserves the margin and the
+// sheet's width (exclusive zone), so tiled windows sit beside it with their usual gap;
+// still above a fullscreen window, it takes keyboard focus on demand, and ignores Esc /
+// outside clicks. Its primary line pair then shows only while it holds the keyboard.
 //
 // The agents live in the Agents singleton, not in the tabs, so they keep
 // running while the panel is hidden. While it is hidden a finished turn, an
@@ -299,11 +304,16 @@ Scope {
             left: true
             bottom: true
         }
-        implicitWidth: Theme.panelWidth
+        // The margin, the sheet, and the room its shadow needs to the right.
+        implicitWidth: content.margin + Theme.panelWidth + Math.ceil(content.shadowRight)
         // Setting an exclusive zone switches to ExclusionMode.Normal: the panel sits
-        // below the bar's strip, and reserves its width only while pinned.
-        exclusiveZone: root.pinned ? Theme.panelWidth : 0
+        // below the bar's strip, and reserves its margin and width only while pinned.
+        exclusiveZone: root.pinned ? content.margin + Theme.panelWidth : 0
         color: "transparent"
+        // Only the sheet takes the pointer; the shadow around it is the windows' below.
+        mask: Region {
+            item: content.sheetItem
+        }
 
         WlrLayershell.namespace: "cbox-panel"
         // Always Overlay, pinned or not. Hyprland draws no Top layer above a
@@ -319,6 +329,8 @@ Scope {
         WlrLayershell.keyboardFocus: root.open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
         FocusScope {
+            id: scope
+
             anchors.fill: parent
             focus: true
 
@@ -332,7 +344,8 @@ Scope {
                 id: crt
 
                 anchors.fill: parent
-                shown: root.open
+                // Until the sheet has left: the CRT look hides the content at once, ours animates it away.
+                shown: root.open || content.alive
                 slide: true
                 grid: true
 
@@ -343,6 +356,7 @@ Scope {
                     current: root.tab
                     panelOpen: root.open
                     pinned: root.pinned
+                    focused: scope.activeFocus
                     unseen: root.unseen
 
                     onSelectRequested: index => root.selectTab(index)

@@ -1,13 +1,16 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
 import Quickshell.Io
 import qs
 import qs.deco
 import "NoteLinks.js" as NoteLinks
 
 // The `today` tab: today's manual log, <Config.wikiDir>/Logs/YYYY-MM-DD.md,
-// edited in Helix inside an embedded terminal, with a rendered Markdown preview.
+// edited in Helix inside an embedded terminal, with a rendered Markdown preview. The
+// terminal sits in a quiet frame (the secondary line on the recessed plane) in the same
+// sheet as the agents' tabs, under a header that names the file.
 //
 // Humans own Logs/; agents write only to Logs/Automated Logs/. This tab opens
 // files in Logs/ for editing through Helix and otherwise only reads (the
@@ -186,19 +189,25 @@ Item {
 
     // ---- layout ------------------------------------------------------------
 
-    component Notice: Rectangle {
+    // A line the tab has to say, with its buttons: a card with the secondary line in `tone`.
+    component Notice: Item {
         id: notice
 
         property string message: ""
-        property color tone: Theme.accent
+        property color tone: Theme.accentDim
         default property alias actions: actionRow.data
 
         width: parent ? parent.width : 0
-        implicitHeight: Math.max(label.implicitHeight, actionRow.implicitHeight) + 2 * Theme.pad
+        implicitHeight: Math.max(label.implicitHeight, actionRow.implicitHeight) + 24
         height: implicitHeight
-        color: Theme.bgAlt
-        border.width: Theme.border
-        border.color: tone
+
+        CutShape {
+            anchors.fill: parent
+            cut: Theme.cutSmall
+            fillColor: Theme.alpha(Theme.ink, 0.70)
+            frame: "secondary"
+            lineColor: notice.tone
+        }
 
         RoleText {
             id: label
@@ -206,8 +215,9 @@ Item {
             anchors.left: parent.left
             anchors.right: actionRow.left
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Theme.pad
-            anchors.rightMargin: Theme.pad
+            anchors.leftMargin: 16
+            anchors.rightMargin: 12
+            role: "note"
             wrapMode: Text.Wrap
             text: notice.message
         }
@@ -216,214 +226,215 @@ Item {
             id: actionRow
 
             anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
+            anchors.rightMargin: 12
             anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.pad / 2
+            spacing: 8
         }
     }
 
-    Rectangle {
+    ColumnLayout {
         anchors.fill: parent
-        color: Theme.bg
-    }
+        anchors.leftMargin: 26
+        anchors.rightMargin: 26
+        anchors.topMargin: 25
+        anchors.bottomMargin: 28
+        spacing: 0
 
-    Rectangle {
-        id: header
+        // The header: the file, and the preview switch.
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 28
+            spacing: 12
 
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: Theme.fontSize + 2 * Theme.pad + 2 * Theme.border
-        color: Theme.bgAlt
+            RoleText {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideMiddle
+                color: root.editedDate === root.today ? Theme.fg : Theme.mutedT
+                text: root.relPath(root.editedDate)
+            }
 
-        RoleText {
-            anchors.left: parent.left
-            anchors.right: buttons.left
-            anchors.leftMargin: Theme.pad
-            anchors.rightMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            elide: Text.ElideMiddle
-            color: root.editedDate === root.today ? Theme.fg : Theme.muted
-            text: root.relPath(root.editedDate) + (root.editedDate === root.today ? "" : "  (not today)")
-        }
+            RoleText {
+                visible: root.editedDate !== root.today
+                role: "caption"
+                color: Theme.mutedT
+                text: "not today"
+            }
 
-        Row {
-            id: buttons
-
-            anchors.right: parent.right
-            anchors.rightMargin: Theme.pad
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: Theme.pad / 2
-
-            Button {
-                label: "PREVIEW"
+            GhostButton {
+                label: "preview"
                 toggled: root.previewing
                 onClicked: root.togglePreview()
             }
         }
 
-        Rectangle {
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: Theme.border
-            color: Theme.edge
-        }
-    }
+        Column {
+            id: notices
 
-    Column {
-        id: notices
+            Layout.fillWidth: true
+            Layout.topMargin: visible ? 12 : 0
+            spacing: 10
+            visible: root.newDayPending || root.editorStopped
 
-        anchors.top: header.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
+            Notice {
+                visible: root.newDayPending
+                message: "New day: " + root.today + ". The editor is still on " + root.editedDate + "."
 
-        Notice {
-            visible: root.newDayPending
-            message: "New day: " + root.today + ". The editor is still on " + root.editedDate + "."
-
-            Button {
-                label: "SWITCH"
-                onClicked: root.switchToToday()
-            }
-
-            Button {
-                label: "KEEP"
-                onClicked: root.keptDate = root.today
-            }
-        }
-
-        Notice {
-            visible: root.editorStopped
-            tone: Theme.urgent
-            message: "Helix exited."
-
-            Button {
-                label: "RESTART"
-                danger: true
-                onClicked: root.restartEditor()
-            }
-        }
-    }
-
-    Item {
-        id: body
-
-        anchors.top: notices.bottom
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-
-        Loader {
-            id: editor
-
-            anchors.fill: parent
-            active: false
-            visible: !root.previewing
-        }
-
-        RoleText {
-            anchors.fill: parent
-            anchors.margins: Theme.pad
-            visible: !root.previewing && !root.configured
-            wrapMode: Text.Wrap
-            color: Theme.urgent
-            text: "wikiDir is not set in config.json, so there is no note to edit."
-        }
-
-        RoleText {
-            anchors.fill: parent
-            anchors.margins: Theme.pad
-            visible: !root.previewing && editor.status === Loader.Error
-            wrapMode: Text.Wrap
-            color: Theme.urgent
-            text: "The terminal widget did not load, so the editor is unavailable.\n\n"
-                + "Install the Arch package qmltermwidget (it provides the QML module QMLTermWidget 2.0) "
-                + "and restart the shell. The reason is in the quickshell log.\n\n"
-                + "The preview still works: press PREVIEW."
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            visible: root.previewing
-            color: Theme.bg
-
-            Flickable {
-                id: scroller
-
-                function scrollBy(dy: real): void {
-                    contentY = Math.max(0, Math.min(contentHeight - height, contentY + dy));
+                Button {
+                    label: "switch"
+                    onClicked: root.switchToToday()
                 }
+
+                Button {
+                    label: "keep"
+                    onClicked: root.keptDate = root.today
+                }
+            }
+
+            Notice {
+                visible: root.editorStopped
+                tone: Theme.mix(Theme.urgent, 0.6, Theme.edge)
+                message: "Helix exited."
+
+                Button {
+                    label: "restart"
+                    danger: true
+                    onClicked: root.restartEditor()
+                }
+            }
+        }
+
+        // The frame: the terminal or the preview sits inside it, 6 px in so that the
+        // terminal's square corners stay inside the cut ones.
+        Item {
+            id: body
+
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: 12
+
+            CutShape {
+                anchors.fill: parent
+                cut: Theme.cutSmall
+                fillColor: Theme.alpha(Theme.ink, 0.70)
+                frame: "secondary"
+                lineColor: Theme.edge
+            }
+
+            Loader {
+                id: editor
 
                 anchors.fill: parent
-                anchors.rightMargin: Theme.pad
-                clip: true
-                contentWidth: width
-                contentHeight: markdown.height + 2 * Theme.pad
-                boundsBehavior: Flickable.StopAtBounds
-
-                Keys.onPressed: event => {
-                    const line = Theme.fontSize * 1.6;
-                    const page = height - 2 * line;
-                    switch (event.key) {
-                    case Qt.Key_Up:
-                    case Qt.Key_K:
-                        scrollBy(-line);
-                        break;
-                    case Qt.Key_Down:
-                    case Qt.Key_J:
-                        scrollBy(line);
-                        break;
-                    case Qt.Key_PageUp:
-                        scrollBy(-page);
-                        break;
-                    case Qt.Key_PageDown:
-                    case Qt.Key_Space:
-                        scrollBy(page);
-                        break;
-                    case Qt.Key_Home:
-                    case Qt.Key_G:
-                        if (event.key === Qt.Key_G && (event.modifiers & Qt.ShiftModifier))
-                            scrollBy(contentHeight);
-                        else
-                            contentY = 0;
-                        break;
-                    case Qt.Key_End:
-                        scrollBy(contentHeight);
-                        break;
-                    default:
-                        return;
-                    }
-                    event.accepted = true;
-                }
-
-                RoleText {
-                    id: markdown
-
-                    x: Theme.pad
-                    y: Theme.pad
-                    width: scroller.width - 2 * Theme.pad
-                    wrapMode: Text.Wrap
-                    textFormat: Text.MarkdownText
-                    linkColor: Theme.accent
-                    text: root.previewMarkdown
-                    onLinkActivated: link => root.openLink(link)
-
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.NoButton
-                        cursorShape: markdown.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    }
-                }
+                anchors.margins: 6
+                active: false
+                visible: !root.previewing
             }
 
-            Rectangle {
-                visible: scroller.contentHeight > scroller.height
-                anchors.right: parent.right
-                width: Theme.pad
-                y: scroller.visibleArea.yPosition * scroller.height
-                height: Math.max(Theme.pad, scroller.visibleArea.heightRatio * scroller.height)
-                color: Theme.accentDim
+            RoleText {
+                anchors.fill: parent
+                anchors.margins: 18
+                visible: !root.previewing && !root.configured
+                role: "note"
+                wrapMode: Text.Wrap
+                color: Theme.urgT
+                text: "wikiDir is not set in config.json, so there is no note to edit."
+            }
+
+            RoleText {
+                anchors.fill: parent
+                anchors.margins: 18
+                visible: !root.previewing && editor.status === Loader.Error
+                role: "note"
+                wrapMode: Text.Wrap
+                color: Theme.urgT
+                text: "The terminal widget did not load, so the editor is unavailable.\n\n"
+                    + "Install the Arch package qmltermwidget (it provides the QML module QMLTermWidget 2.0) "
+                    + "and restart the shell. The reason is in the quickshell log.\n\n"
+                    + "The preview still works: press PREVIEW."
+            }
+
+            Item {
+                anchors.fill: parent
+                anchors.margins: 1
+                visible: root.previewing
+                clip: true
+
+                Flickable {
+                    id: scroller
+
+                    function scrollBy(dy: real): void {
+                        contentY = Math.max(0, Math.min(contentHeight - height, contentY + dy));
+                    }
+
+                    anchors.fill: parent
+                    anchors.rightMargin: 12
+                    clip: true
+                    contentWidth: width
+                    contentHeight: markdown.height + 36
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    Keys.onPressed: event => {
+                        const line = Theme.roles.body.size * 1.6;
+                        const page = height - 2 * line;
+                        switch (event.key) {
+                        case Qt.Key_Up:
+                        case Qt.Key_K:
+                            scrollBy(-line);
+                            break;
+                        case Qt.Key_Down:
+                        case Qt.Key_J:
+                            scrollBy(line);
+                            break;
+                        case Qt.Key_PageUp:
+                            scrollBy(-page);
+                            break;
+                        case Qt.Key_PageDown:
+                        case Qt.Key_Space:
+                            scrollBy(page);
+                            break;
+                        case Qt.Key_Home:
+                        case Qt.Key_G:
+                            if (event.key === Qt.Key_G && (event.modifiers & Qt.ShiftModifier))
+                                scrollBy(contentHeight);
+                            else
+                                contentY = 0;
+                            break;
+                        case Qt.Key_End:
+                            scrollBy(contentHeight);
+                            break;
+                        default:
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+
+                    RoleText {
+                        id: markdown
+
+                        x: 18
+                        y: 18
+                        width: scroller.width - 36
+                        role: "body"
+                        wrapMode: Text.Wrap
+                        textFormat: Text.MarkdownText
+                        linkColor: Theme.accT
+                        text: root.previewMarkdown
+                        onLinkActivated: link => root.openLink(link)
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.NoButton
+                            cursorShape: markdown.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        }
+                    }
+                }
+
+                ScrollMark {
+                    flick: scroller
+                    x: parent.width - 6
+                    y: 0
+                    height: parent.height
+                }
             }
         }
     }
