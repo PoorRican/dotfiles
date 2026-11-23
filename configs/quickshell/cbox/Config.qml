@@ -91,8 +91,8 @@ Singleton {
     readonly property string hyprsunsetBin: str("hyprsunsetBin", "hyprsunset")
 
     // Drift (the bar's Drift widget): the script that prints its state as one
-    // JSON object per run ({ text, class, tooltip }; what Waybar's custom/drift
-    // reads) and the drift binary the clicks call. Absolute, or through PATH.
-    readonly property string driftStatusBin: str("driftStatusBin", (Quickshell.env("HOME") || "") + "/.local/bin/waybar-drift")
+    // JSON object per run ({ text, class, tooltip }) and the drift binary the
+    // clicks call. Absolute, or through PATH.
+    readonly property string driftStatusBin: str("driftStatusBin", (Quickshell.env("HOME") || "") + "/.local/bin/drift-status")
     readonly property string driftBin: str("driftBin", (Quickshell.env("HOME") || "") + "/.local/bin/drift")
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report Drift's live tray state to Waybar without changing recording."""
+"""Report Drift's live tray state to the cbox bar without changing recording."""
 import json
 import subprocess
 

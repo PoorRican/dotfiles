@@ -5,18 +5,18 @@ import Quickshell.Io
 import qs
 import qs.bar
 
-// Drift, as Waybar's custom/drift showed it. Not a reimplementation: it runs the
-// same status script (Config.driftStatusBin, bin/waybar-drift) once a second and
-// shows what it prints,
+// Drift's recording state. Not a reimplementation: it runs the status script
+// (Config.driftStatusBin, bin/drift-status) once a second and shows what it
+// prints,
 //
 //   { "text": "<glyph>", "class": "recording" | "paused" | "unavailable", "tooltip": "..." }
 //
 // (`class` may also be a list). A click runs `drift toggle`, a right click
 // `drift note` (Config.driftBin), and the script is run again as soon as the
-// click's command finished (Waybar's exec-on-event). Nothing printed, or output
-// that is not JSON, hides the item, as it hid the Waybar module.
+// click's command finished. Nothing printed, or output that is not JSON, hides
+// the item.
 //
-//   recording    urgent colour (Waybar: red; here the palette's urgent)
+//   recording    the palette's urgent colour
 //   paused, unavailable   muted
 BarItem {
     id: root

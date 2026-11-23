@@ -28,7 +28,7 @@ Singleton {
     // ---- keys ----------------------------------------------------------------
 
     // Name of a palette in generated/themes.json (Palettes.names). Recolours this
-    // shell only, not Waybar, Hyprland or Ghostty.
+    // shell only, not Hyprland, rofi or Ghostty.
     property string theme: Palettes.defaultTheme
 
     // The CRT look (Theme.qml and crt/CrtSurface.qml say what each one does).

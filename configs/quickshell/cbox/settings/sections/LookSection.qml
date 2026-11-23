@@ -19,7 +19,7 @@ SettingsSection {
     }
 
     SettingNote {
-        text: "Recolours this shell only. Waybar, Hyprland, Ghostty and the other apps follow my.desktop.theme in the Nix configuration."
+        text: "Recolours this shell only. Hyprland, rofi, Ghostty and the other apps follow my.desktop.theme in the Nix configuration."
     }
 
     ToggleRow {

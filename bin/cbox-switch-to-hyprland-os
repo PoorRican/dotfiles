@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Configure cbox's OS-level login stack to start Hyprland through LightDM.
-# Home Manager owns ~/.config/hypr and ~/.config/waybar; this script owns /etc.
+# Home Manager owns ~/.config/hypr and ~/.config/quickshell; this script owns /etc.
 
 if [[ "${EUID}" -ne 0 ]]; then
   exec sudo "$0" "$@"
@@ -33,7 +33,9 @@ done
 printf '==> Ensuring required Arch packages are present\n'
 pacman -S --needed --noconfirm \
   hyprland \
-  waybar \
+  quickshell \
+  qmltermwidget \
+  hyprsunset \
   rofi \
   network-manager-applet \
   xdg-desktop-portal \

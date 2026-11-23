@@ -1,13 +1,21 @@
 # i3 desktop environment bits for cbox.
-{ dotfiles, pkgs, ... }:
+{ config, dotfiles, lib, pkgs, ... }:
 let
   polybarWithI3 = pkgs.polybar.override {
     i3Support = true;
     pulseSupport = true;
   };
+
+  p = config.my.desktop.palette;
+
+  # dunst's INI dialect: strings are quoted, numbers are bare.
+  toDunstIni = lib.generators.toINI {
+    mkKeyValue = key: value:
+      "${key}=${if lib.isString value then ''"${value}"'' else toString value}";
+  };
 in
 {
-  # Shares the cbox desktop theme (rofi colours) with the Hyprland session.
+  # Shares the cbox desktop theme (rofi and dunst colours) with the Hyprland session.
   imports = [ ./desktop-theme.nix ];
 
   fonts.fontconfig.enable = true;
@@ -39,6 +47,59 @@ in
     font-awesome
     nerd-fonts.jetbrains-mono
   ];
+
+  # dunst is the i3 session's notification daemon; configs/i3/config starts it.
+  # `services.dunst` is not used: its user service is how dunst used to run in
+  # the Hyprland session, where the cbox shell now owns
+  # org.freedesktop.Notifications (nix/modules/cbox-shell.nix).
+  # Styled from `my.desktop.palette`: square frame in the accent colour, dimmed
+  # low urgency, urgent-colour frame for critical.
+  xdg.configFile."dunst/dunstrc".text = toDunstIni {
+    global = {
+      font = "JetBrainsMono Nerd Font 11";
+      origin = "top-right";
+      # Clear the bar strip plus the outer gap.
+      offset = "(20, 53)";
+      width = 380;
+      height = "(0, 240)";
+      notification_limit = 5;
+      padding = 10;
+      horizontal_padding = 12;
+      text_icon_padding = 10;
+      gap_size = 6;
+      frame_width = 2;
+      corner_radius = 0;
+      separator_color = "frame";
+      markup = "full";
+      format = "<b>%s</b>\\n%b";
+      alignment = "left";
+      ellipsize = "end";
+      icon_position = "left";
+      max_icon_size = 32;
+      progress_bar_frame_width = 1;
+      progress_bar_corner_radius = 0;
+      highlight = "#${p.accent}";
+    };
+    urgency_low = {
+      background = "#${p.bg}";
+      foreground = "#${p.muted}";
+      frame_color = "#${p.edge}";
+      timeout = 5;
+    };
+    urgency_normal = {
+      background = "#${p.bg}";
+      foreground = "#${p.fg}";
+      frame_color = "#${p.accent}";
+      timeout = 8;
+    };
+    urgency_critical = {
+      background = "#${p.bg}";
+      foreground = "#${p.fg}";
+      frame_color = "#${p.urgent}";
+      highlight = "#${p.urgent}";
+      timeout = 0;
+    };
+  };
 
   xdg.configFile."i3/config".source = dotfiles + "/configs/i3/config";
   xdg.configFile."rofi/config.rasi".source = dotfiles + "/configs/rofi/config.rasi";

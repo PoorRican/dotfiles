@@ -2,9 +2,6 @@
 # OS-level login/display-manager configuration is installed by
 # bin/cbox-switch-to-hyprland-os; Home Manager owns user config and tools.
 { config, dotfiles, lib, pkgs, ... }:
-let
-  p = config.my.desktop.palette;
-in
 {
   imports = [ ./desktop-theme.nix ];
 
@@ -29,61 +26,6 @@ in
     font-awesome
     nerd-fonts.jetbrains-mono
   ];
-
-  # Run the notification daemon as a user service instead of tying it to a
-  # one-shot compositor start event. This also gives D-Bus a stable owner for
-  # org.freedesktop.Notifications after Hyprland config reloads.
-  # Styled from `my.desktop.palette`: square frame in the accent colour, dimmed
-  # low urgency, urgent-colour frame for critical.
-  services.dunst = {
-    enable = true;
-    settings = {
-      global = {
-        font = "JetBrainsMono Nerd Font 11";
-        origin = "top-right";
-        # Clear the Waybar strip (reserved height) plus Hyprland's outer gap.
-        offset = "(20, 53)";
-        width = 380;
-        height = "(0, 240)";
-        notification_limit = 5;
-        padding = 10;
-        horizontal_padding = 12;
-        text_icon_padding = 10;
-        gap_size = 6;
-        frame_width = 2;
-        corner_radius = 0;
-        separator_color = "frame";
-        markup = "full";
-        format = "<b>%s</b>\\n%b";
-        alignment = "left";
-        ellipsize = "end";
-        icon_position = "left";
-        max_icon_size = 32;
-        progress_bar_frame_width = 1;
-        progress_bar_corner_radius = 0;
-        highlight = "#${p.accent}";
-      };
-      urgency_low = {
-        background = "#${p.bg}";
-        foreground = "#${p.muted}";
-        frame_color = "#${p.edge}";
-        timeout = 5;
-      };
-      urgency_normal = {
-        background = "#${p.bg}";
-        foreground = "#${p.fg}";
-        frame_color = "#${p.accent}";
-        timeout = 8;
-      };
-      urgency_critical = {
-        background = "#${p.bg}";
-        foreground = "#${p.fg}";
-        frame_color = "#${p.urgent}";
-        highlight = "#${p.urgent}";
-        timeout = 0;
-      };
-    };
-  };
 
   # Desktop daemons that must survive a Hyprland crash/respawn. Hyprland's
   # `hyprland.start` hook fires only on a fresh compositor process start, so it
@@ -118,13 +60,6 @@ in
       };
       Install.WantedBy = [ "graphical-session.target" ];
     };
-
-    hypr-waybar =
-      desktopService "cbox Hyprland status bar (waybar)" "/usr/bin/waybar";
-
-    hypr-waybar-visibility =
-      desktopService "cbox fullscreen Waybar edge reveal"
-      "${homeDir}/.local/bin/hypr-waybar-visibility --waybar-unit hypr-waybar.service";
 
     hypr-blueman-applet =
       desktopService "cbox Bluetooth applet (blueman-applet)"
@@ -184,14 +119,6 @@ in
     source = dotfiles + "/configs/hypr/hypridle.conf";
     force = true;
   };
-  xdg.configFile."waybar/config.jsonc" = {
-    source = dotfiles + "/configs/waybar/config.jsonc";
-    force = true;
-  };
-  xdg.configFile."waybar/style.css" = {
-    source = dotfiles + "/configs/waybar/style.css";
-    force = true;
-  };
   xdg.configFile."rofi/config.rasi".source = lib.mkDefault (dotfiles + "/configs/rofi/config.rasi");
   xdg.configFile."rofi/symbols.tsv".source = lib.mkDefault (dotfiles + "/configs/rofi/symbols.tsv");
   xdg.configFile."rofi/prose-symbols.tsv".source = lib.mkDefault (dotfiles + "/configs/rofi/prose-symbols.tsv");
@@ -233,19 +160,10 @@ in
     source = dotfiles + "/bin/hypr-keybindings-menu";
     executable = true;
   };
-  home.file.".local/bin/waybar-hypr-workspace" = {
-    source = dotfiles + "/bin/waybar-hypr-workspace";
-    executable = true;
-  };
-  home.file.".local/bin/waybar-drift" = {
-    source = pkgs.writeShellScript "waybar-drift" ''
-      exec ${pkgs.python313}/bin/python3 ${dotfiles + "/bin/waybar-drift"} "$@"
-    '';
-    executable = true;
-  };
-  home.file.".local/bin/hypr-waybar-visibility" = {
-    source = pkgs.writeShellScript "hypr-waybar-visibility" ''
-      exec ${pkgs.python313}/bin/python3 ${dotfiles + "/bin/hypr-waybar-visibility"} "$@"
+  # The bar's Drift item runs this once a second (configs/quickshell/cbox/bar/items/DriftItem.qml).
+  home.file.".local/bin/drift-status" = {
+    source = pkgs.writeShellScript "drift-status" ''
+      exec ${pkgs.python313}/bin/python3 ${dotfiles + "/bin/drift-status"} "$@"
     '';
     executable = true;
   };

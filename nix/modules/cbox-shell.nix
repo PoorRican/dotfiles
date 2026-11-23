@@ -1,6 +1,7 @@
 # cbox Quickshell desktop shell (configs/quickshell/cbox): the top bar with its
 # drop-down panels, and the left side panel with the Hermes agent tabs and the
-# notes tab. It runs beside Waybar; Waybar is not replaced yet.
+# notes tab, the window switcher and overview, and the notification daemon. It is
+# the whole desktop shell of the Hyprland session.
 #
 # `my.cboxShell.package` is ONE derivation holding the complete runnable shell
 # directory: the QML sources plus generated/ (themes.json, the palettes of every
@@ -8,8 +9,8 @@
 # .qsb shaders compiled from crt/shaders/*.frag).
 # The module links it to ~/.config/quickshell/cbox and runs `quickshell -c cbox`
 # as a user service. The Quickshell binary itself is the pacman package:
-# compositor-side GL programs on this Arch host come from pacman (like Waybar and hyprlock), not from the Nix
-# store.
+# compositor-side GL programs on this Arch host come from pacman (like hyprlock),
+# not from the Nix store.
 #
 # Build it without a switch:
 #   nix build .#homeConfigurations.cbox.config.my.cboxShell.package
@@ -90,5 +91,19 @@ in
         Unit.X-Restart-Triggers = [ "${cfg.package}" ];
         Service.Environment = [ "PATH=${hmBin}:${nixBin}:/usr/local/bin:/usr/bin:/bin" ];
       };
+
+    # The shell is the notification daemon. When a notification arrives and
+    # nobody owns org.freedesktop.Notifications (the shell is restarting, or not
+    # up yet), the session bus starts this service and holds the call until the
+    # shell has the name, instead of failing it. It also keeps dunst out of the
+    # Hyprland session: the dunst package of the i3 session ships an activation
+    # file and a user unit for the same name in the profile, and the bus reads
+    # $XDG_DATA_HOME before the profile, so this file wins.
+    xdg.dataFile."dbus-1/services/org.freedesktop.Notifications.service".text = ''
+      [D-BUS Service]
+      Name=org.freedesktop.Notifications
+      Exec=/usr/bin/false
+      SystemdService=hypr-cbox-shell.service
+    '';
   };
 }

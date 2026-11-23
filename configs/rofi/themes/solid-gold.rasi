@@ -1,5 +1,5 @@
 /* "solid gold": xero's sourcerer greys with Amber Gold accents. Keep the
- * palette in sync with configs/waybar/style.css and configs/hypr/hyprland.lua. */
+ * palette in sync with configs/desktop-themes/solid-gold.nix. */
 * {
   bg: #1E1D1A;
   bg-alt: #2A2823;

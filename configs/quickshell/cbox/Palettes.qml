@@ -7,8 +7,8 @@ import Quickshell.Io
 // The desktop themes this shell can wear, from generated/themes.json.
 //
 // nix/modules/cbox-shell.nix renders that file from every
-// configs/desktop-themes/<name>.nix (the same palettes Waybar, Hyprland, dunst
-// and Ghostty use):
+// configs/desktop-themes/<name>.nix (the same palettes Hyprland, rofi and
+// Ghostty use):
 //
 //   { "default": "<my.desktop.theme>",
 //     "themes": { "<name>": { bg, bgAlt, edge, fg, muted, accent, accentDim, urgent }, ... } }

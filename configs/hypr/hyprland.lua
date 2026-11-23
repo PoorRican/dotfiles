@@ -64,15 +64,13 @@ local overviewIpc = "/usr/bin/quickshell ipc -c cbox call overview"
 -- their lifecycles in sync with the session: `systemctl --user start` is a no-op
 -- when a service is already active, so re-asserting it on reload is safe.
 local desktopServices = {
-	"hypr-waybar.service",
-	"hypr-waybar-visibility.service",
+	"hypr-cbox-shell.service",
 	"hypr-blueman-applet.service",
 	"hypr-lxqt-policykit-agent.service",
 	"hypr-nm-applet.service",
 	"hypr-cliphist-text.service",
 	"hypr-cliphist-image.service",
 	"hypr-idle.service",
-	"hypr-cbox-shell.service",
 }
 
 local function syncSessionEnv()

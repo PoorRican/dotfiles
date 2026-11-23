@@ -99,19 +99,18 @@ After logging in through the corrected launcher, switch desktop themes by settin
 ```sh
 home-manager switch --flake .#cbox &&
   hyprctl reload &&
-  systemctl --user restart hypr-waybar &&
   pkill -USR2 -x ghostty
 ```
 
-Waybar needs a restart to read its new palette even when its service definition
-has not changed. Ghostty's signal reloads configuration without closing windows.
-Dunst's generated configuration has a Home Manager service restart trigger;
-hyprlock reads the selected palette the next time it starts.
+Ghostty's signal reloads configuration without closing windows. hyprlock reads the
+selected palette the next time it starts. The cbox shell (bar, panels, notifications)
+ships every palette and switches its own in Settings > look, independently of
+`my.desktop.theme`.
 
 The OS setup script also manages packages and LightDM configuration. Never pass
 `--restart` during a live-update workflow: it ends the graphical session.
 
-## cbox window controls and fullscreen Waybar
+## cbox window controls and the bar in fullscreen
 
 `Super+w` opens a window-control submap. A passive, accent-coloured Hyprland
 notification stays visible throughout the sequence without taking keyboard focus.
@@ -143,23 +142,23 @@ these controls target the special workspace rather than its underlying desktop.
 Existing direct `Super+f` and `Super+/` fullscreen bindings, scrolling/group
 controls, and scratchpad bindings remain separate from the modal controls.
 
-The `hypr-waybar-visibility` user service hides Waybar on `HDMI-A-1` only for true
-fullscreen, not maximize-only mode. Moving the pointer to the top edge within
-the centred bar's width reveals it above the fullscreen window. It stays visible
-while the pointer is inside the bar, then hides when the pointer leaves.
-Leaving fullscreen or stopping the watcher shows the bar again.
+The bar belongs to the cbox shell (`configs/quickshell/cbox`, user service
+`hypr-cbox-shell.service`). It hides for true fullscreen on its monitor, not for
+maximize-only mode. Moving the pointer to the top edge of the screen reveals it
+above the fullscreen window without moving any window. It stays visible while the
+pointer is on the bar or one of its drop-downs, then hides when the pointer leaves.
+The same edge reveal works when the bar is switched off with
+`quickshell ipc -c cbox call bar hide`.
 
-The watcher signals only `hypr-waybar.service`'s current `MainPID`; unrelated
-Waybar instances are not signalled. Waybar's `SIGUSR1` means hide and `SIGUSR2`
-means show, **not configuration reload**. Restart its service after JSONC edits:
+The shell is also the notification daemon in the Hyprland session; dunst remains
+only for the i3 session. To restart the shell by hand:
 
 ```sh
-systemctl --user restart hypr-waybar.service
+systemctl --user restart hypr-cbox-shell.service
 ```
 
 The modal implementation is `configs/hypr/window-controls.lua`; searchable help
-is `bin/hypr-keybindings-menu`, and the visibility watcher is
-`bin/hypr-waybar-visibility`. The modal helper installs its bindings once per Lua
+is `bin/hypr-keybindings-menu`. The modal helper installs its bindings once per Lua
 state and updates a shared action table on repeated setup. Do not remove and
 reinstall live Lua bind handles on Hyprland 0.56.2; exercise structural modal
 changes in a separate compositor before previewing them on the main desktop.
