@@ -189,6 +189,11 @@ integer live config version; other version values are treated as unknown rather
 than exported as configuration payloads.
 
 The Hermes package revision comes from the shared `hermes-agent` input.
+When refreshing that input, check whether a private profile's runtime override
+asserts a specific Hermes revision. Update the package identity and the Hermes
+lock together only after rechecking compatibility; otherwise keep the known
+matching revision. Evaluate cbox and wst before switching either host.
+
 Additional input revisions are opt-in through
 `programs.hermes.capture.sourceRevisions` and appear in the optional
 `source_revisions` map. cbox and wst declare `agent-profiles` because they

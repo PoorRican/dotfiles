@@ -2,11 +2,11 @@
   "nodes": {
     "agent-profiles": {
       "locked": {
-        "lastModified": 1795119205,
-        "narHash": "sha256-qh8POgASzD5Bf9IpF3yz5cZdGDal0Yg1pXUd5p7kBsM=",
+        "lastModified": 1795120123,
+        "narHash": "sha256-wBJ3b2/KtM6YX+EC6yjist940emUnxqATj8bN5PuJ2w=",
         "ref": "refs/heads/master",
-        "rev": "91db6685b82d60ba02f417a0bfce7402e8f991c0",
-        "revCount": 74,
+        "rev": "1a05803d25232ba9d72fa3613ca1879ff6b8f8ea",
+        "revCount": 75,
         "type": "git",
         "url": "file:///home/swe/kairos/agent-profiles"
       },
@@ -48,11 +48,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1795115631,
-        "narHash": "sha256-uFzkCD4sI7bgYZpA2ZF31MWecma5rv1QP3zB7znKZXc=",
+        "lastModified": 1791301478,
+        "narHash": "sha256-TJCsblC0+gdr/9FKA7a9UJAOsHnqJ6l3c35b16FPzjw=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "95b73865586fab6e81a5840e99a235620878fb88",
+        "rev": "aa30e02d860fb2683db0d9d2241d4980a6ee6978",
         "type": "github"
       },
       "original": {
