@@ -58,11 +58,8 @@ local panelIpc    = "/usr/bin/quickshell ipc -c cbox call panel"
 local switcherIpc = "/usr/bin/quickshell ipc -c cbox call switcher"
 local overviewIpc = "/usr/bin/quickshell ipc -c cbox call overview"
 
--- The cbox desktop daemons are owned by systemd user services (see
--- nix/modules/hyprland-desktop.nix), each with Restart=always so the still-alive
--- user manager respawns them if they die. Hyprland's config hooks only keep
--- their lifecycles in sync with the session: `systemctl --user start` is a no-op
--- when a service is already active, so re-asserting it on reload is safe.
+-- Start the desktop daemons after the Wayland session is ready and its
+-- environment has been published. The user manager supervises them.
 local desktopServices = {
 	"hypr-cbox-shell.service",
 	"hypr-blueman-applet.service",
@@ -71,19 +68,19 @@ local desktopServices = {
 	"hypr-cliphist-text.service",
 	"hypr-cliphist-image.service",
 	"hypr-idle.service",
+	"xdg-desktop-portal-hyprland.service",
 }
 
-local function syncSessionEnv()
-	-- Keep the Wayland session bus and systemd user environment in sync so
-	-- xdg-desktop-portal and D-Bus-activated helpers see the same desktop.
-	hl.exec_cmd("/usr/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_DATA_DIRS PATH")
-end
-
-local function startDesktopServices()
-	-- Idempotent: `systemctl start` is a no-op when already active.
-	for _, service in ipairs(desktopServices) do
-		hl.exec_cmd("systemctl --user start " .. service)
+local function startDesktopServices(sessionStart)
+	local services = table.concat(desktopServices, " ")
+	if sessionStart then
+		services = services .. " hypr-runtime-binds.service"
 	end
+	-- One subprocess: hl.exec_cmd is asynchronous, so separate invocations
+	-- would let systemd start a service before the import finishes.
+	hl.exec_cmd('"$HOME/.local/bin/cbox-wayland-ready" && '
+		.. '/usr/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_DATA_DIRS PATH && '
+		.. '/usr/bin/systemctl --user start --no-block ' .. services)
 end
 
 -------------------
@@ -96,17 +93,10 @@ end
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
---   hl.exec_cmd(terminal)
-	-- Sync the session environment first, then lock the autologin session as
-	-- early as Hyprland permits. Do not repeat this from `config.reloaded`, since
-	-- routine config reloads must not unexpectedly lock the desktop.
-	syncSessionEnv()
+	-- Lock the autologin session as early as Hyprland permits. A config
+	-- reload must never lock the desktop.
 	hl.exec_cmd("/usr/bin/hyprlock")
-	startDesktopServices()
-
-	-- LightDM does not activate graphical-session.target for this session, so
-	-- start the Home Manager-owned grave-key bind watcher explicitly.
-	hl.exec_cmd("systemctl --user start hypr-runtime-binds.service")
+	startDesktopServices(true)
 end)
 
 -- Re-sync the environment and re-assert the desktop services when the config is
@@ -115,8 +105,7 @@ end)
 -- systemd user services, this path is what brings them back after a Hyprland
 -- crash respawns in safe mode and the user clicks "Load config".
 hl.on("config.reloaded", function ()
-	syncSessionEnv()
-	startDesktopServices()
+	startDesktopServices(false)
 end)
 
 

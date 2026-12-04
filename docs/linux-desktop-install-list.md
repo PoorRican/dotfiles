@@ -93,6 +93,12 @@ Installing the corrected launcher does not change the running compositor.
 In a session started with the old `--config` launcher, `hyprctl reload` reloads
 the old generation and can undo live theme or keybind changes.
 
+The Hyprland hook starts `hypr-cbox-shell.service` after a Wayland round trip
+and imports the session environment before requesting any desktop services.
+Do not enable the shell on `default.target`: LightDM can start the user
+manager before the compositor accepts connections. The shell and the Hyprland
+portal backend also check readiness when D-Bus starts them independently.
+
 After logging in through the corrected launcher, switch desktop themes by setting
 `my.desktop.theme = "solid-gold"` or `"sourcerer"` in the cbox Home Manager config:
 

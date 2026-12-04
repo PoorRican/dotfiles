@@ -24,6 +24,33 @@ let
   hmBin = homeDir + "/.local/state/nix/profiles/home-manager/home-path/bin";
   nixBin = "/nix/var/nix/profiles/default/bin";
 
+  waylandRoundtrip = pkgs.runCommandCC "cbox-wayland-roundtrip" {
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.wayland ];
+  } ''
+    cat > check.c <<'EOF'
+    #include <wayland-client.h>
+
+    int main(void) {
+      struct wl_display *display = wl_display_connect(NULL);
+      if (!display)
+        return 1;
+      const int ready = wl_display_roundtrip(display) >= 0;
+      wl_display_disconnect(display);
+      return !ready;
+    }
+    EOF
+    $CC -o "$out" check.c $(pkg-config --cflags --libs wayland-client)
+  '';
+
+  # A socket can exist before Hyprland dispatches Wayland requests. Require a
+  # client round trip, bounded in case the compositor is no longer responding.
+  waylandReady = pkgs.writeShellScript "cbox-wayland-ready" ''
+    test -n "$WAYLAND_DISPLAY" && test -n "$HYPRLAND_INSTANCE_SIGNATURE" || exit 1
+    # ExecCondition treats exit 255 as a unit failure, not a skipped start.
+    ${pkgs.coreutils}/bin/timeout 8s ${waylandRoundtrip} || exit 1
+  '';
+
   src = dotfiles + "/configs/quickshell/cbox";
 
   # Every desktop theme, so the shell can switch between them at run time
@@ -102,25 +129,38 @@ in
 
     xdg.configFile."quickshell/cbox".source = cfg.package;
 
-    # Started from configs/hypr/hyprland.lua like the other desktop services.
-    # PATH matches Hyprland's: the shell launches `hermes`, `hx` and `notify-send`
-    # from the Home Manager profile.
+    home.file.".local/bin/cbox-wayland-ready".source = waylandReady;
+
+    # The Hyprland hook starts the shell after publishing the ready session.
+    # Do not also pull it in at default.target, before the compositor exists.
     systemd.user.services.hypr-cbox-shell = lib.recursiveUpdate
-      (desktopService "cbox desktop shell (quickshell bar and side panel)" "/usr/bin/quickshell -c cbox")
+      (removeAttrs (desktopService "cbox desktop shell (quickshell bar and side panel)" "/usr/bin/quickshell -c cbox") [ "Install" ])
       {
         # The config is a store path baked into the symlink, so a changed shell
         # must restart the service; Quickshell's own live reload cannot see it.
         Unit.X-Restart-Triggers = [ "${cfg.package}" ];
-        Service.Environment = [ "PATH=${hmBin}:${nixBin}:/usr/local/bin:/usr/bin:/bin" ];
+        Unit.ConditionEnvironment = "WAYLAND_DISPLAY";
+        # Notification D-Bus activation can request the unit independently.
+        Service.ExecCondition = "${waylandReady}";
+        Service.Environment = [
+          "PATH=${hmBin}:${nixBin}:/usr/local/bin:/usr/bin:/bin"
+          "QT_QPA_PLATFORM=wayland"
+        ];
       };
 
-    # The shell is the notification daemon. When a notification arrives and
-    # nobody owns org.freedesktop.Notifications (the shell is restarting, or not
-    # up yet), the session bus starts this service and holds the call until the
-    # shell has the name, instead of failing it. It also keeps dunst out of the
-    # Hyprland session: the dunst package of the i3 session ships an activation
-    # file and a user unit for the same name in the profile, and the bus reads
-    # $XDG_DATA_HOME before the profile, so this file wins.
+    # The portal can also be activated early by clients unrelated to the shell.
+    # Skip the launch before executing the backend; systemd need not retry it.
+    xdg.configFile."systemd/user/xdg-desktop-portal-hyprland.service.d/wayland-ready.conf".text = ''
+      [Unit]
+      ConditionEnvironment=HYPRLAND_INSTANCE_SIGNATURE
+
+      [Service]
+      ExecCondition=${waylandReady}
+    '';
+
+    # Start the shell for notifications even if it is not already running.
+    # This user-level activation file takes priority over the packaged dunst
+    # activation file (dunst itself is still used by the i3 session).
     xdg.dataFile."dbus-1/services/org.freedesktop.Notifications.service".text = ''
       [D-BUS Service]
       Name=org.freedesktop.Notifications
