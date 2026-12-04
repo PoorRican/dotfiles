@@ -15,7 +15,6 @@ import qs
 Item {
     id: root
 
-    Component.onCompleted: DropDowns.layer = root
     Component.onDestruction: {
         if (DropDowns.layer === root)
             DropDowns.layer = null;

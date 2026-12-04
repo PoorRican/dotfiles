@@ -41,8 +41,8 @@ Singleton {
         return Rules.fullscreenOnMonitor(monitor !== null && monitor !== undefined ? monitor.lastIpcObject : null, windows.map(w => w.lastIpcObject));
     }
 
-    // The bar's window (bar/Bar.qml sets it), or null: what the drop-downs hang
-    // from and what their focus grabs let the pointer reach.
+    // The bar's window while attached to a selected output, or null: what
+    // the drop-downs hang from and what their focus grabs let the pointer reach.
     property var window: null
 
     // Set by DropDowns: a drop-down is open.
@@ -70,6 +70,14 @@ Singleton {
     }
 
     // ---- reports ---------------------------------------------------------------------
+
+    // Output loss can unmap surfaces without delivering pointer leave events.
+    function resetPointer(): void {
+        edgeHovered = false;
+        barHovered = false;
+        _overDropDown = ({});
+        revealed = false;
+    }
 
     // The pointer touched the top edge of the screen.
     function pointerOnEdge(on: bool): void {

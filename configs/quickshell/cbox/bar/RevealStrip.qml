@@ -16,8 +16,10 @@ import qs
 PanelWindow {
     id: root
 
-    screen: Desktop.screen
-    visible: !BarState.docked
+    required property bool outputAttached
+
+    // Bar.qml sets the screen while both layers are unmapped.
+    visible: outputAttached && !BarState.docked
     anchors {
         top: true
         left: true
@@ -42,6 +44,6 @@ PanelWindow {
         hoverEnabled: true
         acceptedButtons: Qt.NoButton
 
-        onContainsMouseChanged: BarState.pointerOnEdge(containsMouse)
+        onContainsMouseChanged: BarState.pointerOnEdge(root.visible && containsMouse)
     }
 }

@@ -28,7 +28,7 @@ Singleton {
     // null when nothing is. The bar's glass takes its shape from it.
     property var drawn: null
 
-    // The item the drop-downs live in (set by DropHost).
+    // The drop-downs' host while the bar is attached to an output.
     property Item layer: null
 
     Binding {
@@ -66,6 +66,8 @@ Singleton {
             console.warn("cbox DropDowns: no drop-down named '" + name + "' (have: " + names.join(", ") + ")");
             return false;
         }
+        if (layer === null)
+            return false;
         // Position first, so the glass takes its shape where it belongs.
         dropDown.place();
         current = name;

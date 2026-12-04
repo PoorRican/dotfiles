@@ -53,7 +53,52 @@ PanelWindow {
     property alias center: centerRow.data
     property alias right: rightRow.data
 
-    Component.onCompleted: BarState.window = root
+    readonly property var selectedOutput: {
+        const output = Desktop.screen;
+        // Qt can report a nameless placeholder when the last Wayland output disappears.
+        return output !== null && output.name !== "" ? output : null;
+    }
+    property bool outputAttached: false
+
+    function attachOutput(): void {
+        const output = selectedOutput;
+        if (outputAttached || output === null)
+            return;
+        screen = output;
+        edge.screen = output;
+        DropDowns.layer = dropHost;
+        outputAttached = true;
+        BarState.window = root;
+    }
+
+    function detachOutput(): void {
+        if (!outputAttached)
+            return;
+        // Release the drop-down's grab before removing its host and the bar window
+        // (also used by the side panel's grab).
+        DropDowns.close();
+        DropDowns.drawn = null;
+        DropDowns.layer = null;
+        BarState.window = null;
+        outputAttached = false;
+        screen = null;
+        edge.screen = null;
+        BarState.resetPointer();
+    }
+
+    // Hyprland closes layers on the removed output. Quickshell can then have a
+    // hidden native window even though the visible binding still wants true.
+    // Force both layers through false and bind them to the newly selected screen
+    // before showing again, after Qt finishes processing this screen change.
+    onSelectedOutputChanged: {
+        detachOutput();
+        Qt.callLater(attachOutput);
+    }
+    Component.onCompleted: attachOutput()
+    Component.onDestruction: {
+        if (BarState.window === root)
+            BarState.window = null;
+    }
 
     // The centre line of the screen, where the crown is.
     readonly property real cx: width / 2
@@ -97,9 +142,8 @@ PanelWindow {
         }
     }
 
-    screen: Desktop.screen
-    // Stays mapped while the hide ghost decays.
-    visible: BarState.shown || crt.alive || appear > 0
+    // Stays mapped while the hide ghost decays, but never on a detached output.
+    visible: root.outputAttached && (BarState.shown || crt.alive || appear > 0)
     anchors {
         top: true
         left: true
@@ -168,7 +212,11 @@ PanelWindow {
         }
     }
 
-    RevealStrip {}
+    RevealStrip {
+        id: edge
+
+        outputAttached: root.outputAttached
+    }
 
     CrtSurface {
         id: crt
@@ -190,7 +238,7 @@ PanelWindow {
 
             // The pointer is over the bar, its crown or an open sheet: a revealed bar stays up.
             HoverHandler {
-                onHoveredChanged: BarState.pointerOnBar(hovered)
+                onHoveredChanged: BarState.pointerOnBar(root.outputAttached && hovered)
             }
 
             // The bar, the crown and the open drop-down: one polygon, elevation 1. The
@@ -305,6 +353,8 @@ PanelWindow {
             }
 
             DropHost {
+                id: dropHost
+
                 width: parent.width
                 height: parent.height
             }
