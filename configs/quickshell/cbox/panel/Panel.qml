@@ -60,6 +60,25 @@ Scope {
     }
 
     readonly property var panelScreen: widestScreen()
+    property bool outputAttached: false
+
+    function attachOutput(): void {
+        if (outputAttached || !panelScreen)
+            return;
+        panel.screen = panelScreen;
+        outputAttached = true;
+    }
+
+    // Hyprland closes the native layer on unplug. Keep the panel and its tab
+    // contents alive, but cycle visibility before mapping the replacement.
+    onPanelScreenChanged: {
+        if (outputAttached) {
+            outputAttached = false;
+            panel.screen = null;
+        }
+        Qt.callLater(attachOutput);
+    }
+    Component.onCompleted: attachOutput()
 
     // ---- visibility and tab selection --------------------------------------
 
@@ -285,10 +304,10 @@ Scope {
     // this one, which closes the panel; a pinned panel has no grab and stays.
     HyprlandFocusGrab {
         windows: BarState.window !== null ? [panel, BarState.window] : [panel]
-        active: root.open && !root.pinned
+        active: root.outputAttached && root.open && !root.pinned
 
         onCleared: {
-            if (root.open && !root.pinned)
+            if (root.outputAttached && root.open && !root.pinned)
                 root.hide();
         }
     }
@@ -296,9 +315,8 @@ Scope {
     PanelWindow {
         id: panel
 
-        screen: root.panelScreen
-        // Stays mapped while the close ghost decays.
-        visible: root.open || crt.alive
+        // Keep the close animation mapped, but never on a detached output.
+        visible: root.outputAttached && (root.open || crt.alive)
         anchors {
             top: true
             left: true
