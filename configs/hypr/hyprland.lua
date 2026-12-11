@@ -678,6 +678,16 @@ hl.window_rule({
     center = true,
 })
 
+hl.window_rule({
+    -- Keep Obsidian in the background without blocking manual focus.
+    name  = "obsidian",
+    match = { initial_class = [[(?i)^(md\.obsidian\.)?obsidian$]] },
+
+    workspace = "8 silent",
+    no_initial_focus = true,
+    suppress_event = "activatefocus",
+})
+
 local suppressMaximizeRule = hl.window_rule({
     -- Ignore maximize requests from all apps. You'll probably like this.
     name  = "suppress-maximize-events",
