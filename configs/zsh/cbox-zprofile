@@ -1,6 +1,10 @@
 # cbox login profile.
-# Hyprland startup is owned by the OS-level LightDM session, not by zprofile.
 
 if [ -r "$HOME/.profile" ]; then
   source "$HOME/.profile"
+fi
+
+# Start the desktop only after an authenticated login on the primary VT.
+if [[ -o interactive && $TTY == /dev/tty1 && -z ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
+  exec /usr/local/bin/cbox-start-hyprland
 fi

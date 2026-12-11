@@ -81,26 +81,48 @@ Fallback if staying with plain `i3bar` instead of Polybar:
 
 ## cbox Hyprland login and configuration reloads
 
-`bin/cbox-switch-to-hyprland-os` installs the OS-owned LightDM session and
-`/usr/local/bin/cbox-start-hyprland`. The launcher keeps the compositor on Arch's
-`/usr/bin` PATH and sets `HYPRLAND_CONFIG="$HOME/.config/hypr/hyprland.lua"`.
-Do not replace that environment setting with `--config`: Hyprland 0.56.2
-canonicalizes the command-line path at startup, pinning the login-time Nix store
-file instead of following Home Manager's updated symlink on reload.
+`bin/cbox-switch-to-hyprland-os` installs the Arch Hyprland launcher and adds
+optional GNOME Keyring auth and session hooks to `/etc/pam.d/login`. It saves
+the original PAM file at `/etc/pam.d/login.cbox-original`. Home Manager's
+`configs/zsh/cbox-zprofile` launches Hyprland only after an interactive login
+on `tty1`; other consoles and SSH remain ordinary shells.
 
-Installing the corrected launcher does not change the running compositor.
-**Log out and back in when convenient before relying on configuration reloads.**
-In a session started with the old `--config` launcher, `hyprctl reload` reloads
-the old generation and can undo live theme or keybind changes.
+To migrate from LightDM autologin without leaving an unlocked desktop:
+
+1. Run `sudo ./bin/cbox-switch-to-hyprland-os` from the checkout. It enables
+   `getty@tty1.service`, backs up the old autologin drop-in, and disables
+   LightDM for the next boot without stopping the session or changing the
+   default target.
+2. Reboot when ready, switch to `tty2` with `Ctrl+Alt+F2`, and log in there
+   **before** logging in on `tty1`. Verify that you get a shell rather than
+   Hyprland and that these commands return `b false` and your GitHub login:
+
+   ```sh
+   busctl --user get-property org.freedesktop.secrets /org/freedesktop/secrets/collection/login org.freedesktop.Secret.Collection Locked
+   env -u GH_TOKEN -u GITHUB_TOKEN GH_PROMPT_DISABLED=1 gh api --hostname github.com user --jq .login
+   ```
+
+3. From `tty2`, run `home-manager switch --flake .#cbox` from the checkout.
+   Activation refuses to remove the startup lock while LightDM is active
+   or still configured to launch at boot.
+4. Switch to `tty1` and log in. Hyprland should start without a second password
+   prompt. Test `Super+L` to confirm manual lock and unlock still work. If the
+   compositor fails to start, return to `tty2` and inspect
+   `~/.cache/cbox-hyprland-session.log`.
+
+The launcher uses Arch's `/usr/bin` PATH and sets
+`HYPRLAND_CONFIG="$HOME/.config/hypr/hyprland.lua"`. Keep the environment
+setting rather than passing `--config`: the latter pins the startup Nix store
+file instead of following Home Manager's updated symlink on reload.
 
 The Hyprland hook starts `hypr-cbox-shell.service` after a Wayland round trip
 and imports the session environment before requesting any desktop services.
-Do not enable the shell on `default.target`: LightDM can start the user
+Do not enable the shell on `default.target`: a console login can start the user
 manager before the compositor accepts connections. The shell and the Hyprland
 portal backend also check readiness when D-Bus starts them independently.
 
-After logging in through the corrected launcher, switch desktop themes by setting
-`my.desktop.theme = "solid-gold"` or `"sourcerer"` in the cbox Home Manager config:
+Switch desktop themes by setting `my.desktop.theme = "solid-gold"` or
+`"sourcerer"` in the cbox Home Manager config:
 
 ```sh
 home-manager switch --flake .#cbox &&
@@ -112,9 +134,6 @@ Ghostty's signal reloads configuration without closing windows. hyprlock reads t
 selected palette the next time it starts. The cbox shell (bar, panels, notifications)
 ships every palette and switches its own in Settings > look, independently of
 `my.desktop.theme`.
-
-The OS setup script also manages packages and LightDM configuration. Never pass
-`--restart` during a live-update workflow: it ends the graphical session.
 
 ## cbox window controls and the bar in fullscreen
 

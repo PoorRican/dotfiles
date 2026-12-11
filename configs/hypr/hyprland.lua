@@ -93,9 +93,6 @@ end
 -- Or execute your favorite apps at launch like this:
 --
 hl.on("hyprland.start", function ()
-	-- Lock the autologin session as early as Hyprland permits. A config
-	-- reload must never lock the desktop.
-	hl.exec_cmd("/usr/bin/hyprlock")
 	startDesktopServices(true)
 end)
 

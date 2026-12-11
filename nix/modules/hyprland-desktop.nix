@@ -1,5 +1,5 @@
 # Hyprland desktop environment bits for cbox.
-# OS-level login/display-manager configuration is installed by
+# The OS-level console login and launcher are installed by
 # bin/cbox-switch-to-hyprland-os; Home Manager owns user config and tools.
 { config, dotfiles, lib, pkgs, ... }:
 {
@@ -129,8 +129,20 @@
     force = true;
   };
 
-  # Replace the smoke-test tty autostart with a neutral login profile. LightDM
-  # owns Hyprland startup once the OS-level switch script has been run.
+  # Never deploy the profile without a startup lock into a LightDM session
+  # that can still autologin. Run before any generation links are changed.
+  home.activation.requireCboxConsoleLogin = lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
+    lightdm_legacy=/etc/lightdm/lightdm.conf.d/50-cbox-hyprland.conf
+    if [[ -e "$lightdm_legacy" || -L "$lightdm_legacy" ]] ||
+      ! lightdm_state=$(/usr/bin/systemctl show -p ActiveState -p UnitFileState lightdm.service) ||
+      ! grep -Fxq 'ActiveState=inactive' <<<"$lightdm_state" ||
+      ! grep -Eq '^UnitFileState=(disabled|masked)?$' <<<"$lightdm_state"; then
+      echo "cbox: run sudo ./bin/cbox-switch-to-hyprland-os, reboot, and activate from tty2 before removing the startup lock." >&2
+      exit 1
+    fi
+  '';
+
+  # Start Hyprland only on an interactive login to tty1.
   home.file.".zprofile" = {
     source = dotfiles + "/configs/zsh/cbox-zprofile";
     force = true;
