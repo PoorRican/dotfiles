@@ -1,6 +1,7 @@
 # computebox: independent alert-only monitoring, never a cleanup controller.
 { pkgs, ... }:
 let
+  archRoot = "12019150-ad54-405b-b8e7-ffa3a112ed02";
   script = builtins.path {
     path = ../../bin/cbox-btrfs-watch.py;
     name = "cbox-btrfs-watch.py";
@@ -10,8 +11,9 @@ in {
     Unit.Description = "Read-only Btrfs metadata/headroom monitor";
     Service = {
       Type = "oneshot";
+      ExecCondition = "${pkgs.util-linux}/bin/findmnt --noheadings --mountpoint / --types btrfs --source UUID=${archRoot}";
       ExecStart = "${pkgs.python3}/bin/python3 -B ${script}"
-        + " --uuid 12019150-ad54-405b-b8e7-ffa3a112ed02 --mount /"
+        + " --uuid ${archRoot} --mount /"
         + " --state-dir %h/.local/state/btrfs-watch"
         + " --btrfs ${pkgs.btrfs-progs}/bin/btrfs"
         + " --findmnt ${pkgs.util-linux}/bin/findmnt"
