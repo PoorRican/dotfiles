@@ -8,9 +8,8 @@
 # configs/desktop-themes/*.nix plus the theme `my.desktop.theme` selects, and the
 # .qsb shaders compiled from crt/shaders/*.frag).
 # The module links it to ~/.config/quickshell/cbox and runs `quickshell -c cbox`
-# as a user service. The Quickshell binary itself is the pacman package:
-# compositor-side GL programs on this Arch host come from pacman (like hyprlock),
-# not from the Nix store.
+# as a user service, using Quickshell from the running OS. On Arch this
+# remains the pacman binary so it uses the native graphics stack.
 #
 # Build it without a switch:
 #   nix build .#homeConfigurations.cbox.config.my.cboxShell.package
@@ -23,6 +22,14 @@ let
   homeDir = config.home.homeDirectory;
   hmBin = homeDir + "/.local/state/nix/profiles/home-manager/home-path/bin";
   nixBin = "/nix/var/nix/profiles/default/bin";
+
+  startShell = pkgs.writeShellScript "start-cbox-shell" ''
+    if test -x /run/current-system/sw/bin/systemctl; then
+      export PATH="${hmBin}:/run/wrappers/bin:/run/current-system/sw/bin:$PATH"
+      exec /run/current-system/sw/bin/quickshell -c cbox
+    fi
+    exec /usr/bin/quickshell -c cbox
+  '';
 
   waylandRoundtrip = pkgs.runCommandCC "cbox-wayland-roundtrip" {
     nativeBuildInputs = [ pkgs.pkg-config ];
@@ -134,7 +141,7 @@ in
     # The Hyprland hook starts the shell after publishing the ready session.
     # Do not also pull it in at default.target, before the compositor exists.
     systemd.user.services.hypr-cbox-shell = lib.recursiveUpdate
-      (removeAttrs (desktopService "cbox desktop shell (quickshell bar and side panel)" "/usr/bin/quickshell -c cbox") [ "Install" ])
+      (removeAttrs (desktopService "cbox desktop shell (quickshell bar and side panel)" "${startShell}") [ "Install" ])
       {
         # The config is a store path baked into the symlink, so a changed shell
         # must restart the service; Quickshell's own live reload cannot see it.
@@ -164,7 +171,7 @@ in
     xdg.dataFile."dbus-1/services/org.freedesktop.Notifications.service".text = ''
       [D-BUS Service]
       Name=org.freedesktop.Notifications
-      Exec=/usr/bin/false
+      Exec=${pkgs.coreutils}/bin/false
       SystemdService=hypr-cbox-shell.service
     '';
   };

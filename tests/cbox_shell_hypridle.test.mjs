@@ -49,7 +49,7 @@ describe("override", () => {
 
     test("never touches the general block, the lock or dpms commands", () => {
         const made = Idle.override(packaged, 60, 60).text;
-        for (const needle of ["ignore_systemd_inhibit = true", "lock_cmd = pidof hyprlock || /usr/bin/hyprlock", "before_sleep_cmd = loginctl lock-session", `after_sleep_cmd = /usr/bin/hyprctl dispatch 'hl.dsp.dpms({action = "on"})'`, `on-timeout = /usr/bin/hyprctl dispatch 'hl.dsp.dpms({action = "off"})'`, `on-resume = /usr/bin/hyprctl dispatch 'hl.dsp.dpms({action = "on"})'`])
+        for (const needle of ["ignore_systemd_inhibit = true", "lock_cmd = pidof hyprlock || hyprlock", "before_sleep_cmd = loginctl lock-session", `after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({action = "on"})'`, `on-timeout = hyprctl dispatch 'hl.dsp.dpms({action = "off"})'`, `on-resume = hyprctl dispatch 'hl.dsp.dpms({action = "on"})'`])
             expect(made).toContain(needle);
     });
 });

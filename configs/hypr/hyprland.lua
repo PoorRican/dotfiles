@@ -41,22 +41,28 @@ local hmProfile   = home .. "/.local/state/nix/profiles/home-manager/home-path"
 local hmBin       = hmProfile .. "/bin"
 local nixProfile  = "/nix/var/nix/profiles/default"
 local nixBin      = nixProfile .. "/bin"
-local terminal    = "/usr/bin/ghostty"
-local browser     = "/usr/bin/vivaldi-stable"
+local nixosProfile = "/run/current-system/sw"
+local nixosSystemctl = io.open(nixosProfile .. "/bin/systemctl", "rb")
+local isNixos = nixosSystemctl ~= nil
+if nixosSystemctl then nixosSystemctl:close() end
+-- Keep compositor-side programs on the OS that supplies the GPU drivers.
+local sysBin      = isNixos and (nixosProfile .. "/bin/") or "/usr/bin/"
+local terminal    = sysBin .. "ghostty"
+local browser     = sysBin .. (isNixos and "vivaldi" or "vivaldi-stable")
 local fileManager = "ranger"
 -- pacman's rofi: the nixpkgs build's older fontconfig rejects Arch's
 -- /etc/fonts/conf.d (see nix/modules/hyprland-desktop.nix).
-local menu        = "/usr/bin/rofi -show drun -show-icons"
+local menu        = sysBin .. "rofi -show drun -show-icons"
 local clipMenu    = home .. "/.local/bin/hypr-clipboard-menu"
 local proseSymbolMenu = home .. "/.local/bin/hypr-prose-symbol-picker"
 local symbolMenu  = home .. "/.local/bin/hypr-symbol-picker"
 local pkWiki      = home .. "/.local/bin/pk-wiki"
 -- cbox Quickshell side panel (nix/modules/cbox-shell.nix, configs/quickshell/cbox).
--- The pacman quickshell binary talks to the running shell over its IPC socket.
-local panelIpc    = "/usr/bin/quickshell ipc -c cbox call panel"
+-- Use the same native Quickshell executable as the Home Manager unit.
+local panelIpc    = sysBin .. "quickshell ipc -c cbox call panel"
 -- cbox window switcher and overview (configs/quickshell/cbox/switcher, overview).
-local switcherIpc = "/usr/bin/quickshell ipc -c cbox call switcher"
-local overviewIpc = "/usr/bin/quickshell ipc -c cbox call overview"
+local switcherIpc = sysBin .. "quickshell ipc -c cbox call switcher"
+local overviewIpc = sysBin .. "quickshell ipc -c cbox call overview"
 
 -- Start the desktop daemons after the Wayland session is ready and its
 -- environment has been published. The user manager supervises them.
@@ -79,8 +85,8 @@ local function startDesktopServices(sessionStart)
 	-- One subprocess: hl.exec_cmd is asynchronous, so separate invocations
 	-- would let systemd start a service before the import finishes.
 	hl.exec_cmd('"$HOME/.local/bin/cbox-wayland-ready" && '
-		.. '/usr/bin/dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_DATA_DIRS PATH && '
-		.. '/usr/bin/systemctl --user start --no-block ' .. services)
+		.. sysBin .. 'dbus-update-activation-environment --systemd WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP XDG_SESSION_TYPE XDG_DATA_DIRS PATH && '
+		.. sysBin .. 'systemctl --user start --no-block ' .. services)
 end
 
 -------------------
@@ -114,8 +120,13 @@ end)
 
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("PATH", hmBin .. ":" .. nixBin .. ":/usr/local/bin:/usr/bin:/bin")
-hl.env("XDG_DATA_DIRS", hmProfile .. "/share:" .. nixProfile .. "/share:/usr/local/share:/usr/share")
+if isNixos then
+	hl.env("PATH", hmBin .. ":/run/wrappers/bin:" .. nixosProfile .. "/bin:" .. (os.getenv("PATH") or ""))
+	hl.env("XDG_DATA_DIRS", hmProfile .. "/share:" .. nixosProfile .. "/share:" .. (os.getenv("XDG_DATA_DIRS") or "/usr/local/share:/usr/share"))
+else
+	hl.env("PATH", hmBin .. ":" .. nixBin .. ":/usr/local/bin:/usr/bin:/bin")
+	hl.env("XDG_DATA_DIRS", hmProfile .. "/share:" .. nixProfile .. "/share:/usr/local/share:/usr/share")
+end
 hl.env("XDG_CURRENT_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_DESKTOP", "Hyprland")
 hl.env("XDG_SESSION_TYPE", "wayland")
@@ -546,7 +557,7 @@ hl.bind(mainMod .. " + O", hl.dsp.exec_cmd(overviewIpc .. " toggle"))
 -- Manual lock. hyprlock authenticates via /etc/pam.d/hyprlock (installed by
 -- bin/cbox-setup-hyprlock-pam). Never bind `dispatch dpms` directly: on
 -- Hyprland <= 0.55.3 the DPMS/monitor path crashed the compositor.
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("/usr/bin/hyprlock"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(sysBin .. "hyprlock"))
 hl.bind(mainMod .. " + SHIFT + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + SHIFT + Q", hl.dsp.window.close())
 hl.bind(mainMod .. " + M", hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch exit"))

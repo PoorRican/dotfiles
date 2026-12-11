@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Use the compositor's native lock, idle and IPC programs for listeners.
+if [[ -x /run/current-system/sw/bin/systemctl ]]; then
+  export PATH="/run/current-system/sw/bin:$PATH"
+else
+  export PATH="/usr/bin:$PATH"
+fi
+
 # Starts hypridle in the active Hyprland session's environment.
 #
 # hypridle's listener commands (hyprlock, hyprctl dispatch hl.dsp.dpms) inherit
@@ -66,7 +73,4 @@ else
 fi
 echo "hypr-idle: config ${idle_conf}" >&2
 
-# hypridle comes from PATH (/usr/bin on this host); /usr/bin is the fallback.
-hypridle_bin="$(command -v hypridle || echo /usr/bin/hypridle)"
-
-exec "${hypridle_bin}" -c "${idle_conf}"
+exec hypridle -c "${idle_conf}"
