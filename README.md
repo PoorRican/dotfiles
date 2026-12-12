@@ -40,6 +40,46 @@ Then rebuild your configuration:
 home-manager switch --flake .#<host>
 ```
 
+## Tern workspace operator tools
+
+Import `nix/modules/tern-workspaces.nix` from a private Home Manager overlay and
+set `programs.tern-workspaces.enable = true`. The module uses the existing
+`extraSpecialArgs.dotfiles` convention; when importing it into another Home
+Manager configuration, pass the dotfiles source as that argument. No public
+host configuration enables it by default.
+
+For each `programs.tern-workspaces.workspaces.<name>`, set `namespace`,
+`sshService`, `sshUser`, `sshHostKeyAlias`, `identityFile`, and `knownHostsFile`.
+Override `sshPort` if the Service uses a port other than 22; `kubeContext` and
+`kubeconfigFile` select a different Kubernetes context or kubeconfig. Point the
+file options at existing absolute runtime paths, not Nix path values. Home
+Manager installs the command, not the keys, and does not write SSH pins, native
+Tern host identity, client settings, or agent state. Keep per-host settings in
+the private overlay, never put credential contents in Nix, and do not publish
+the generated per-host configuration to a public binary cache.
+
+- Use the native Tern client for normal remote sessions. An existing client
+  and enrollment can be kept; optionally set `ternPackage` to install a
+  package exposing `bin/tern`.
+- Use `tern-workspace NAME ssh [--tern] [-t] [-- COMMAND ...]` for a temporary
+  loopback Kubernetes port-forward with pinned SSH. `--tern` selects the
+  client's SSH frontend, not the native Tern remote host connection.
+- To forward local Ollama, configure `ollama.model` (the accepted remote model
+  and Modelfile base), `ollama.upstreamModel` (the installed local alias, if
+  different), and any port or token-limit overrides. `tern-workspace NAME
+  model-file` prints a template for explicit local `ollama create` provisioning;
+  it does not install a model or contact Ollama. `tern-workspace NAME ssh
+  --ollama -N` runs only the inference tunnel. The remote port is loopback-only
+  and must match both the SSH server's allowed listener and the remote model
+  settings.
+- On Linux, `ollama.service.enable = true` declares
+  `tern-workspace-model-NAME.service` for that workspace. When adopting an
+  existing bridge, retain the original key paths, pin alias and model mapping,
+  and stop the old bridge before the replacement starts; both cannot bind
+  the same workspace port. The inference relay is not a per-user authorization
+  or a spend limit: processes in the workspace that can reach the remote
+  loopback port can use the granted model.
+
 ## Repository Layout
 
 ```
