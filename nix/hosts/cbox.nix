@@ -16,6 +16,36 @@
     #../layers/knowledge-tools.nix
   ];
 
+  # NeMo Gym requires uv >= 0.13.4; keep the shared nixpkgs pin unchanged.
+  nixpkgs.overlays = [
+    (final: prev: {
+      uv = final.stdenvNoCC.mkDerivation (finalAttrs: {
+        pname = "uv";
+        version = "0.13.15";
+        src = final.fetchurl {
+          url = "https://github.com/astral-sh/uv/releases/download/${finalAttrs.version}/uv-x86_64-unknown-linux-musl.tar.gz";
+          hash = "sha256-kxLYGmT8hBN/Ta3NcVnb5dZGq7XR1Amn88Wjui9u7Ts=";
+        };
+
+        dontBuild = true;
+        dontPatchELF = true;
+        dontStrip = true;
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 -t "$out/bin" uv uvx
+          runHook postInstall
+        '';
+
+        meta = {
+          inherit (prev.uv.meta) license description homepage;
+          changelog = "https://github.com/astral-sh/uv/releases/tag/${finalAttrs.version}";
+          mainProgram = "uv";
+          platforms = [ "x86_64-linux" ];
+        };
+      });
+    })
+  ];
+
   # The shared Neovim module manages the full ~/.config/nvim tree and installs
   # the Neovim binary package directly. Keep Home Manager's program module off
   # here so it does not generate ~/.config/nvim/init.lua alongside the symlinked
