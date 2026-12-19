@@ -2,11 +2,11 @@
   "nodes": {
     "agent-profiles": {
       "locked": {
-        "lastModified": 1797019839,
-        "narHash": "sha256-7ORtzrokGN8U48n+JSp9/n74XL8u/BaeY+KqeAEddK4=",
+        "lastModified": 1797657766,
+        "narHash": "sha256-euvs5GO/o6YYLthHBszdZgBpOeSQgIqS7ms1UEYjYjQ=",
         "ref": "refs/heads/master",
-        "rev": "291a414827b87116a5c22ec0dca60d982b3ac893",
-        "revCount": 84,
+        "rev": "d492c4fcc42beef61eccf4ab1abcdff7d9545999",
+        "revCount": 94,
         "type": "git",
         "url": "file:///home/swe/kairos/agent-profiles"
       },
