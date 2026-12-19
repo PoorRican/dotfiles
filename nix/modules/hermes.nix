@@ -47,8 +47,6 @@ let
 
   fileSource = lib.types.either lib.types.str lib.types.path;
 
-  pathsOverlap = a: b: a == b || lib.hasPrefix "${a}/" b || lib.hasPrefix "${b}/" a;
-
   cronJobType = lib.types.submodule {
     options = {
       schedule = lib.mkOption {
@@ -177,10 +175,8 @@ let
         default = { };
         description = ''
           Initial snapshots for runtime-owned files, keyed by relative path.
-          Only absent files are seeded (mode 0600); existing files are never
-          overwritten or removed. Activation reports matches and differences;
-          verbose activation also prints a snapshot-to-runtime text diff.
-          Parent directories, including home ancestors, must not be symlinks.
+          Only absent destinations are seeded (mode 0600); existing files,
+          directories and symlinks are never overwritten or removed.
           Sources enter the Nix store: do not include secrets.
         '';
         example = lib.literalExpression ''{ "memories/USER.md" = ./USER.md; }'';
@@ -344,38 +340,19 @@ let
         passAsFile = [ "settingsJson" ];
       } ''
         export HERMES_HOME="$TMPDIR/hermes-home"
-        ${venvPython} ${./hermes/render-config.py} "$settingsJsonPath" "$out"
+        ${venvPython} - "$settingsJsonPath" "$out" <<'PY'
+        import json
+        import sys
+
+        import yaml
+        from hermes_cli.config_defaults import DEFAULT_CONFIG
+
+        with open(sys.argv[1], encoding="utf-8") as source:
+            settings = {"_config_version": DEFAULT_CONFIG["_config_version"], **json.load(source)}
+        with open(sys.argv[2], "w", encoding="utf-8") as output:
+            yaml.safe_dump(settings, output, default_flow_style=False, sort_keys=False)
+        PY
       '';
-
-  # Public provenance metadata only: paths and revisions, never profile settings
-  # or credential/config contents. The JSON references the exact declared
-  # configuration and skill view for every profile enabled on this host.
-  captureDeploymentInfo = pkgs.writeText "hermes-capture-deployment.json" (
-    builtins.toJSON ({
-      schema_version = 1;
-      package = toString cfg.package;
-      hermes_revision = inputs.hermes-agent.rev or null;
-      agent_profiles_revision = cfg.capture.sourceRevisions."agent-profiles" or null;
-      profiles = lib.mapAttrs (name: profile: {
-        home = profile.home;
-        config_file = toString (configFile name profile);
-        skills_directory = toString (skillView name profile);
-      }) enabledProfiles;
-    } // lib.optionalAttrs (cfg.capture.sourceRevisions != { }) {
-      source_revisions = cfg.capture.sourceRevisions;
-    })
-  );
-
-  hermesProfileCapture = pkgs.writeShellApplication {
-    name = "hermes-profile-capture";
-    # Git is needed only for read-only source provenance. Keep it a native
-    # runtime dependency on both Linux and Darwin.
-    runtimeInputs = [ pkgs.git ];
-    text = ''
-      exec ${venvPython} ${dotfiles + "/scripts/hermes/capture-profile.py"} \
-        --deployment-info ${lib.escapeShellArg (toString captureDeploymentInfo)} "$@"
-    '';
-  };
 
   documentTree = name: documents:
     pkgs.runCommand "hermes-files-${name}" { } (
@@ -438,13 +415,11 @@ let
       ) documents)}
       ${lib.concatStringsSep "\n" (lib.mapAttrsToList (relative: _:
         let
-          command = "${venvPython} ${dotfiles + "/scripts/hermes/seed-file.py"} ${lib.escapeShellArg "${seeds}/${relative}"} ${lib.escapeShellArg "${profile.home}/${relative}"}";
+          source = lib.escapeShellArg "${seeds}/${relative}";
+          destination = lib.escapeShellArg "${profile.home}/${relative}";
         in ''
-          if [[ -v DRY_RUN ]]; then
-            # Read-only comparison still runs during dry-run, including diffs.
-            ${command} --dry-run ''${VERBOSE+--verbose}
-          else
-            run ${command} ''${VERBOSE+--verbose}
+          if [ ! -e ${destination} ] && [ ! -L ${destination} ]; then
+            run install -m 0600 -D ${source} ${destination}
           fi
         ''
       ) profile.seedFiles)}
@@ -527,10 +502,6 @@ let
         ProcessType = "Background";
       };
     }) gatewayProfiles;
-
-  managedUnitFiles = lib.concatMapStringsSep " "
-    (name: lib.escapeShellArg "${homeDir}/.config/systemd/user/hermes-gateway${unitSuffix name}.service")
-    (lib.attrNames gatewayProfiles);
 in {
   imports = [ ./agent-skills.nix ];
 
@@ -552,13 +523,24 @@ in {
 
     package = lib.mkOption {
       type = lib.types.package;
-      description = "Hermes package to install; defaults to the upstream flake package with `extras` and the module repair applied.";
+      description = "Hermes package to install; defaults to the upstream package with the declared release identity and extras.";
     };
 
-    capture.sourceRevisions = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.nullOr lib.types.str);
-      default = { };
-      description = "Input revisions to include as capture provenance, keyed by input name.";
+    release = lib.mkOption {
+      type = lib.types.submodule {
+        options = {
+          version = lib.mkOption { type = lib.types.str; };
+          distance = lib.mkOption { type = lib.types.int; };
+        };
+      };
+      default = { version = "1.0.2"; distance = 1027; };
+      description = ''
+        Release identity of the pinned hermes-agent input: its base version and
+        the number of commits past it (0 on a release tag). Upstream's flake
+        cannot read its own tag and stamps 0.0.0 otherwise, which fails plugins
+        that require a minimum Hermes version. Change it together with the
+        input URL in flake.nix.
+      '';
     };
 
     profiles = lib.mkOption {
@@ -570,7 +552,10 @@ in {
 
   config = lib.mkIf cfg.enable {
     programs.hermes.package = lib.mkDefault (
-      upstreamPackage.override { extraDependencyGroups = cfg.extras; }
+      upstreamPackage.override {
+        inherit (cfg.release) version distance;
+        extraDependencyGroups = cfg.extras;
+      }
     );
 
     # The default profile carries the dotfiles policy; hosts and extending
@@ -590,14 +575,6 @@ in {
       let
         catalog = profileCatalog profile;
         label = "programs.hermes.profiles.${name}";
-        seedPaths = lib.attrNames profile.seedFiles;
-        # files may spell the same target with ./ or repeated separators.
-        ownedPaths = map (path: lib.removePrefix "./" (lib.path.subpath.normalise path)) (
-          [ "config.yaml" ".managed" ".no-bundled-skills" "cron/jobs.json" ]
-          ++ lib.optional (name == "default") "profiles"
-          ++ lib.attrNames profile.files
-          ++ lib.optional (profile.soul != null) "SOUL.md"
-        );
       in
         skillsLib.catalogAssertions { inherit catalog label; }
         ++ [
@@ -610,27 +587,10 @@ in {
             assertion = !(profile.settings ? _config_version);
             message = "${label}: _config_version is set from the installed package; do not declare it.";
           }
-          {
-            assertion = lib.all (path:
-              path != "" && lib.all (part: !(builtins.elem part [ "" "." ".." ]))
-                (lib.splitString "/" path)
-            ) seedPaths;
-            message = "${label}: seedFiles paths must be normalized relative file paths without empty, . or .. components.";
-          }
-          {
-            assertion = lib.all (seed: !(lib.any (pathsOverlap seed) ownedPaths)) seedPaths;
-            message = "${label}: seedFiles must not overlap Nix-owned files, cron/jobs.json or the default home's profiles subtree.";
-          }
-          {
-            assertion = lib.all (seed:
-              !(lib.any (other: seed != other && pathsOverlap seed other) seedPaths)
-            ) seedPaths;
-            message = "${label}: seedFiles paths must not nest beneath another seeded file.";
-          }
         ]
     ) enabledProfiles);
 
-    home.packages = [ cfg.package hermesProfileCapture ] ++ lib.concatMap (profile: profile.extraPackages) (lib.attrValues enabledProfiles);
+    home.packages = [ cfg.package ] ++ lib.concatMap (profile: profile.extraPackages) (lib.attrValues enabledProfiles);
 
     home.file = lib.mapAttrs' (name: _:
       lib.nameValuePair ".local/bin/${name}" {
@@ -645,26 +605,6 @@ in {
 
     home.activation.hermesProfiles = lib.hm.dag.entryAfter [ "writeBoundary" "linkGeneration" ] (
       lib.concatStringsSep "\n" (lib.mapAttrsToList profileActivation enabledProfiles)
-    );
-
-    # `hermes gateway install` wrote regular unit files (and `systemctl enable`
-    # wants-links) at the paths Home Manager now owns; move them aside once so
-    # link generation can proceed. Store-backed links are already ours.
-    home.activation.hermesRetireGeneratedUnits = lib.mkIf (isLinux && gatewayProfiles != { }) (
-      lib.hm.dag.entryBefore [ "checkLinkTargets" ] ''
-        backup="''${XDG_STATE_HOME:-$HOME/.local/state}/hermes/pre-nix-units"
-        for unit in ${managedUnitFiles}; do
-          if [ -f "$unit" ] && [ ! -L "$unit" ]; then
-            run mkdir -p "$backup"
-            run mv "$unit" "$backup/$(basename "$unit").$(date +%Y%m%d%H%M%S)"
-          fi
-          for wants in "$(dirname "$unit")"/*.wants/"$(basename "$unit")"; do
-            if [ -L "$wants" ] && [ "$(readlink "$wants" | cut -c1-11)" != /nix/store/ ]; then
-              run rm "$wants"
-            fi
-          done
-        done
-      ''
     );
 
     systemd.user.services = lib.mkIf isLinux systemdUnits;
