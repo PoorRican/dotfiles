@@ -9,9 +9,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Hermes builds its frontend with the nixpkgs revision tested upstream.
-    # The host's stable nixpkgs fetcher expects a pnpm override Hermes lacks.
-    hermes-agent.url = "github:NousResearch/hermes-agent";
+    # Intentionally pin Hermes so a full `nix flake update` cannot move it.
+    # Bump deliberately to a release tag together with `release` in nix/modules/hermes.nix.
+    hermes-agent.url = "github:NousResearch/hermes-agent/aef710f87d938e26dc42a8c937b61e6c6dbddfb4";
 
     # Separate nixpkgs pin for tools where the main flake lock intentionally lags.
     # Keeps pyrefly current without updating every package from the primary nixpkgs.
