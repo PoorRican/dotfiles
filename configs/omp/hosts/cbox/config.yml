@@ -1,0 +1,277 @@
+symbolPreset: nerd
+theme:
+  dark: dark-starfall
+setupVersion: 3
+followUpMode: one-at-a-time
+interruptMode: wait
+loop:
+  mode: prompt
+autocompleteMaxVisible: 10
+autoResume: false
+startup:
+  quiet: true
+  showSplash: true
+  setupWizard: true
+  changelogMode: summary
+features:
+  unexpectedStopDetection: smart
+personality: pragmatic
+statusLine:
+  separator: slash
+  preset: default
+  transparent: true
+  sessionAccent: true
+  showHookStatus: true
+  contextLine: embedded
+terminal:
+  showProgress: true
+tui:
+  tight: false
+  scrollbackRebuild: true
+  resizeScrollback: rebuild
+  codexResetFireworks: true
+  vimMode: true
+  vimModeDisplay: icon
+display:
+  shimmer: kitt
+  smoothStreaming: true
+  collapseCompacted: true
+  cacheMissMarker: true
+compaction:
+  thresholdPercent: 70
+  thresholdTokens: -1
+  methodOrder:
+    - remote
+    - soft
+memory:
+  backend: local
+autolearn:
+  enabled: true
+  autoContinue: true
+checkpoint:
+  enabled: true
+vault:
+  enabled: true
+github:
+  enabled: true
+task:
+  eager: preferred
+  enableLsp: true
+  maxRecursionDepth: 3
+  showResolvedModelBadge: true
+  disabledAgents: []
+  agentModelOverrides:
+    code-architect: gpt-5.6-terra
+    code-explorer: gpt-5.6-terra
+    code-reviewer: gpt-5.6-terra
+    code-simplifier: gpt-5.6-sol
+  agentPrewalk:
+    designer: "off"
+    librarian: "on"
+    scout: "on"
+    sonic: "off"
+  agentAdvisor:
+    task: "on"
+  isolation:
+    enabled: true
+    commits: ai
+modelRoles:
+  smol: spark (vllm)/Qwen/Qwen3.8-Flash-Next:medium
+  commit: openai-codex/gpt-6-luna:medium
+  tiny: openai-codex/gpt-6-luna:medium
+  plan: anthropic/claude-fable-5-2:high
+  designer: anthropic/claude-fable-5-2:medium
+  slow: openai-codex/gpt-6.3-astra:high
+  HEAVY: anthropic/claude-fable-5-2:max
+  task: openai-codex/gpt-6.2-sol:xhigh
+  web: web/perplexity
+  advisor: openai-codex/gpt-6.2-sol:medium
+  memory: openai-codex/gpt-6-luna:high
+  widget: openai-codex/gpt-6-luna:low
+  default: anthropic/claude-opus-5-5:xhigh
+advisor:
+  enabled: false
+  syncBacklog: "3"
+edit:
+  mode: hashline
+read:
+  defaultLimit: 500
+defaultThinkingLevel: auto
+dev:
+  autoqaConsent: granted
+  autoqa: false
+retry:
+  fallbackChains:
+    default:
+      - anthropic/claude-opus-5-5
+    slow:
+      - anthropic/claude-opus-5-5
+    plan:
+      - openai-codex/gpt-6.2-astra
+    task:
+      - openai-codex/gpt-6.2-sol:medium
+      - anthropic/claude-sonnet-5-5
+      - spark (vllm)/Qwen/Qwen3.8-Flash-Next
+    smol:
+      - openai-codex/gpt-6.1-terra
+      - anthropic/claude-sonnet-5-5
+      - spark (vllm)/Qwen/Qwen3.8-Flash-Next
+    tiny:
+      - anthropic/claude-haiku-5-5
+    commit:
+      - anthropic/claude-haiku-5-5:medium
+      - xai-oauth/grok-4.7
+      - openai-codex/gpt-6-luna:medium
+    HEAVY:
+      - openai-codex/gpt-6.2-astra
+    web:
+      - google/gemini-2.5-flash
+      - anthropic/claude-haiku-4-5
+      - openai-codex/gpt-5.6-luna
+      - xai/grok-4.5
+      - web/zai
+      - web/exa
+      - web/tinyfish
+      - web/jina
+      - web/kagi
+      - web/tavily
+      - web/firecrawl
+      - web/brave
+      - web/kimi
+      - web/parallel
+      - web/synthetic
+      - web/searxng
+      - web/startpage
+      - web/duckduckgo
+      - web/ecosia
+      - web/google
+      - web/mojeek
+      - web/public
+      - google-antigravity/gemini-2.5-flash
+      - openai-codex/gpt-5.6-sol
+      - xai-oauth/grok-4.5
+      - web/ollama
+  modelFallback: true
+  fallbackOn: any
+textVerbosity: high
+steeringMode: all
+doubleEscapeAction: rewind
+treeFilterMode: no-tools
+emojiAutocomplete: false
+marketplace:
+  autoUpdate: notify
+lsp:
+  diagnosticsOnEdit: true
+secrets:
+  enabled: "on"
+hideThinkingBlock: true
+cycleOrder:
+  - smol
+  - default
+  - slow
+  - HEAVY
+disabledExtensions:
+  - skill:claude-md-improver
+  - skill:dispatching-parallel-agents
+  - skill:executing-plans
+  - skill:finishing-a-development-branch
+  - skill:receiving-code-review
+  - skill:using-git-worktrees
+  - skill:using-superpowers
+  - skill:verification-before-completion
+  - skill:writing-skills
+  - skill:fiftyone-code-style
+  - skill:fiftyone-create-notebook
+  - skill:fiftyone-dataset-curation
+  - skill:fiftyone-dataset-export
+  - skill:fiftyone-dataset-import
+  - skill:fiftyone-dataset-inference
+  - skill:fiftyone-develop-plugin
+  - skill:fiftyone-embeddings-visualization
+  - skill:fiftyone-eval-plugin
+  - skill:brainstorming
+  - skill:build-mcp-app
+  - skill:build-mcp-server
+  - skill:build-mcpb
+  - skill:fiftyone-find-duplicates
+  - skill:fiftyone-generate-data-lens-connector
+  - skill:fiftyone-issue-triage
+  - skill:fiftyone-model-evaluation
+  - skill:fiftyone-troubleshoot
+  - skill:fiftyone-voodo-design
+  - skill:fiftyone-zoo-remote-model
+  - slash-command:commit-commands:clean_gone
+  - slash-command:commit-commands:commit-push-pr
+  - slash-command:commit-commands:commit
+  - slash-command:claude-md-management:revise-claude-md
+  - slash-command:fiftyone:help
+  - slash-command:fiftyone:quickstart
+  - extension-module:claude-output-styles
+eval:
+  jl: false
+prewalk:
+  enabled: false
+readLineNumbers: true
+composer:
+  shape: box
+astGrep:
+  enabled: true
+proseOnlyThinking: false
+extendedContext: true
+shellMinimizer:
+  sourceOutlineLevel: default
+error:
+  notify: "on"
+isolation:
+  backend: btrfs
+codexResets:
+  autoRedeem5h: "yes"
+  autoRedeemWeekly: "yes"
+worktree:
+  clone: true
+  onExit: ask
+btw:
+  inject: true
+stt:
+  enabled: true
+session:
+  worktreeScope: repo
+ida:
+  enabled: false
+ratchet:
+  enabled: true
+update:
+  auto: false
+modelPresets:
+  direct:
+    modelRoles:
+      smol: spark (vllm)/Qwen/Qwen3.8-Flash-Next:medium
+      commit: openai-codex/gpt-6-luna:medium
+      tiny: openai-codex/gpt-6-luna:medium
+      plan: anthropic/claude-fable-5-2:high
+      designer: anthropic/claude-fable-5-2:medium
+      slow: openai-codex/gpt-6.3-astra:high
+      HEAVY: anthropic/claude-fable-5-2:max
+      task: openai-codex/gpt-6.2-sol:xhigh
+      web: web/perplexity
+      advisor: openai-codex/gpt-6.2-sol:medium
+      memory: openai-codex/gpt-6-luna:high
+      widget: openai-codex/gpt-6-luna:low
+      default: anthropic/claude-opus-5-5:xhigh
+    defaultThinkingLevel: auto
+  relay:
+    modelRoles:
+      smol: spark (vllm)/Qwen/Qwen3.8-Flash-Next:medium
+      commit: openai-codex/gpt-6-luna:medium
+      tiny: openai-codex/gpt-6-luna:medium
+      plan: anthropic/claude-fable-5-2:high
+      designer: anthropic/claude-fable-5-2:medium
+      slow: openai-codex/gpt-6.3-astra:high
+      HEAVY: anthropic/claude-fable-5-2:max
+      task: openai-codex/gpt-6.2-sol:xhigh
+      web: web/perplexity
+      advisor: openai-codex/gpt-6.2-sol:medium
+      memory: openai-codex/gpt-6-luna:high
+      widget: openai-codex/gpt-6-luna:low
+      default: codex-relay/gpt-6.2-sol
+    defaultThinkingLevel: auto

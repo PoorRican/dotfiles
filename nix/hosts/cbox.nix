@@ -80,6 +80,11 @@
     ];
   };
 
+  # Tern installs and updates omp on this host. Its settings file lives in
+  # this checkout so model roles and presets changed inside omp are tracked.
+  programs.omp.install = false;
+  programs.omp.settingsFile = "configs/omp/hosts/cbox/config.yml";
+
   home.packages = with pkgs; [
 		noto-fonts
 		noto-fonts-cjk-sans
