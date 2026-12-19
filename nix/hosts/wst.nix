@@ -1,5 +1,5 @@
 # wst server
-{ pkgs, lib, inputs, ... }:
+{ pkgs, lib, ... }:
 
 {
   imports = [
@@ -16,10 +16,6 @@
   ];
 
   programs.hermes.enable = lib.mkDefault true;
-
-  # This host composes the private profile flake; record its revision for
-  # hermes-profile-capture provenance.
-  programs.hermes.capture.sourceRevisions."agent-profiles" = inputs.agent-profiles.rev or null;
 
 	home.packages = with pkgs; [
 		python314
