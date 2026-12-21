@@ -535,6 +535,39 @@ export function memoryIcon() {
     return { polygons, width: 20, height: 16 };
 }
 
+// The drawn pill (16 x 16, line 1.4), the keep-awake mark as Amphetamine draws it: a
+// capsule rising at 45 degrees, split across its middle. Empty, it is the outline as a
+// ring and the split as a bar; full, it is its two halves, solid, with the split left
+// open between them. Both have the same silhouette.
+export function pillIcon(full) {
+    const lw = 1.4;
+    // The radius of the round ends (to the middle of the line), how far their centres
+    // are from the middle, and segments per half circle.
+    const r = 3.6;
+    const reach = 5;
+    const steps = 12;
+    const c = Math.SQRT1_2;
+    // (s, t): s along the capsule, rising to the right; t across it. The map keeps
+    // the winding, so every polygon below winds the same way.
+    const at = (s, t) => [8 + (s + t) * c, 8 + (t - s) * c];
+    // The round end at side * reach, of radius `radius`, closed by a flat side at side * cut.
+    const end = (side, radius, cut) => {
+        const pts = [at(side * cut, -side * radius)];
+        for (let i = 0; i <= steps; ++i) {
+            const a = -Math.PI / 2 + Math.PI * i / steps;
+            pts.push(at(side * (reach + radius * Math.cos(a)), side * radius * Math.sin(a)));
+        }
+        pts.push(at(side * cut, side * radius));
+        return pts;
+    };
+    const outer = r + lw / 2;
+    if (full)
+        return { polygons: [end(1, outer, lw / 2), end(-1, outer, lw / 2)], width: 16, height: 16 };
+    const capsule = radius => end(1, radius, 0).slice(1, -1).concat(end(-1, radius, 0).slice(1, -1));
+    const split = [at(-lw / 2, -r), at(lw / 2, -r), at(lw / 2, r), at(-lw / 2, r)];
+    return { polygons: [capsule(outer), capsule(r - lw / 2).reverse(), split], width: 16, height: 16 };
+}
+
 // A half disc of radius r above the horizon (y <= cy), flat side down, as a polygon.
 export function halfDisc(cx, cy, r, segments) {
     const out = [];

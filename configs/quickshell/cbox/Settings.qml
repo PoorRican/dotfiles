@@ -87,6 +87,10 @@ Singleton {
     property bool framePlates: true
     property bool frameCuts: true
 
+    // Keep awake (wake/Wake.qml): the length in minutes of the session a right click on
+    // the bar's pill starts, the last one picked; 0 is no time limit.
+    property int wakeMinutes: 60
+
     // Validation of every key: kind bool | int | real | choice | list, min and max for
     // numbers (clamped), `choices` for a choice, any array (or null) for a list. Every key above needs a line here.
     readonly property var schema: ({
@@ -117,7 +121,8 @@ Singleton {
         wallpaper: { kind: "choice", choices: () => WallpaperArt.CHOICES },
         frameAccents: { kind: "bool" },
         framePlates: { kind: "bool" },
-        frameCuts: { kind: "bool" }
+        frameCuts: { kind: "bool" },
+        wakeMinutes: { kind: "int", min: 0, max: 1440 }
     })
 
     // ---- file ----------------------------------------------------------------

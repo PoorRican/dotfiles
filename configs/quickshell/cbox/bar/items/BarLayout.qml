@@ -21,6 +21,7 @@ Bar {
         NowPlayingItem {},
         SysStatItem {},
         TrayItem {},
+        WakeItem {},
         AudioItem {},
         CaptureItem {},
         NotificationsItem {},

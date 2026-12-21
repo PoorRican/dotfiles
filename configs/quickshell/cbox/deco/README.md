@@ -59,7 +59,7 @@ All in `qs.deco`. Positions and sizes are yours (`x y width height`); put surfac
 | `Slider` | track, accent bar, ticks and diamond thumb | `value from to stepSize ticks live` · `moved(value)` |
 | `Choice` | N-way segmented choice, chosen cell solid accent | `value options cellWidth` · `picked(value)` |
 | `RoleText` | text in a type role | `role` (default `code`); everything of `Text` |
-| `Icon` | a Nerd Font glyph, or a drawn icon | `glyph` or `name: "memory"`, `color size` |
+| `Icon` | a Nerd Font glyph, or a drawn icon | `glyph` or `name` ("memory", "pill", "pill-full"), `color size` |
 | `DiamondMark` | the diamond marks | `kind` ("solid" "hollow" "rising") `color size` |
 | `Inlay` | rule with end diamonds and a chevron frieze | `direction` ("right" "left") `color dimColor` |
 | `Sunburst` | half-sun, thin arc and alternating rays, clipped | `rays arc discRadius arcRadius innerRadius rayLength shortRayLength rayStep` |

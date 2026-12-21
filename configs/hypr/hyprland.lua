@@ -333,9 +333,10 @@ do
 
     -- Glass: every shell surface blurs what lies behind it, but only where its own pixel is more opaque than ignore_alpha
     -- (keep it equal to Theme.blurAlphaThreshold): the glass tint is 0.78 / 0.80 and the soft shadow stays under 0.45 outside
-    -- the shape, so cut corners, the stepped crown and the shadow margin stay sharp. The wallpaper (bottom-most, nothing behind it) and click-through
-    -- helper surfaces (named "...-edge" or "...-hit": the reveal strip) are switched off again by the second rule: a surface
-    -- with blur enabled costs a blur pass over its whole box every frame, even when it is transparent.
+    -- the shape, so cut corners, the stepped crown and the shadow margin stay sharp. The wallpaper (bottom-most, nothing behind it),
+    -- the keep-awake surface (1 px, transparent: it only holds an idle inhibitor) and click-through helper surfaces (named "...-edge"
+    -- or "...-hit": the reveal strip) are switched off again by the second rule: a surface with blur enabled costs a blur pass over
+    -- its whole box every frame, even when it is transparent.
     hl.layer_rule({
         name         = "cbox-glass",
         match        = { namespace = "^cbox-.*$" },
@@ -344,7 +345,7 @@ do
     })
     hl.layer_rule({
         name  = "cbox-glass-off",
-        match = { namespace = "^cbox-(wallpaper|.*-edge|.*-hit)$" },
+        match = { namespace = "^cbox-(wallpaper|wake|.*-edge|.*-hit)$" },
         blur  = false,
     })
 end

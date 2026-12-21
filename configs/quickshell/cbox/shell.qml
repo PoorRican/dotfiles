@@ -8,6 +8,7 @@ import qs.notifications
 import qs.overview
 import qs.panel
 import qs.switcher
+import qs.wake
 import qs.wallpaper
 import qs.windows
 
@@ -21,9 +22,10 @@ import qs.windows
 //   media/, notifications/     now playing; the notification daemon, popups and drawer
 //   windows/, switcher/, overview/   the window model; Super+Tab; workspaces, app rail, scratchpads
 //   wallpaper/                 the desktop background, drawn from the palette
+//   wake/                      keep awake: the session the bar's pill starts, and its idle inhibitor
 //
 // IPC targets (`quickshell ipc -c cbox call <target> <function>`): panel, bar,
-// dropdown.
+// dropdown, wake.
 ShellRoot {
     // The selected window's border gradient turns toward the clock (windows/FocusBorder.qml).
     Component.onCompleted: FocusBorder.start()
@@ -51,4 +53,7 @@ ShellRoot {
     Overview {}
 
     DropDownIpc {}
+
+    // Keep awake: the idle inhibitor of a session and the `wake` IPC target.
+    WakeHold {}
 }
