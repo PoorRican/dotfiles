@@ -16,6 +16,26 @@
     #../layers/knowledge-tools.nix
   ];
 
+  # Put downloads on Te_Amo without moving HF_HOME or its login tokens.
+  home.sessionVariables = let
+    hfCache = "/mnt/Te_Amo/huggingface";
+  in {
+    HF_ASSETS_CACHE = "${hfCache}/assets";
+    HF_DATASETS_CACHE = "${hfCache}/datasets";
+    HF_HUB_CACHE = "${hfCache}/hub";
+    HF_MODULES_CACHE = "${hfCache}/modules";
+    HF_XET_CACHE = "${hfCache}/xet";
+  };
+  systemd.user.sessionVariables = {
+    inherit (config.home.sessionVariables)
+      HF_ASSETS_CACHE
+      HF_DATASETS_CACHE
+      HF_HUB_CACHE
+      HF_MODULES_CACHE
+      HF_XET_CACHE
+      ;
+  };
+
   # NeMo Gym requires uv >= 0.13.4; keep the shared nixpkgs pin unchanged.
   nixpkgs.overlays = [
     (final: prev: {
