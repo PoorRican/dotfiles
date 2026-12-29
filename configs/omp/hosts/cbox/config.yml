@@ -76,19 +76,19 @@ task:
     enabled: true
     commits: ai
 modelRoles:
-  smol: spark (vllm)/Qwen/Qwen3.8-Flash-Next:medium
+  smol: anthropic/claude-sonnet-5-6:xhigh
   commit: openai-codex/gpt-6-luna:medium
   tiny: openai-codex/gpt-6-luna:medium
-  plan: anthropic/claude-fable-5-2:high
+  plan: google-ai-ultra/gemini-4-carbon:medium
   designer: anthropic/claude-fable-5-2:medium
   slow: openai-codex/gpt-6.3-astra:high
   HEAVY: anthropic/claude-fable-5-2:max
   task: openai-codex/gpt-6.2-sol:xhigh
   web: web/perplexity
   advisor: openai-codex/gpt-6.2-sol:medium
-  memory: openai-codex/gpt-6-luna:high
+  memory: anthropic/claude-sonnet-5-6:high
   widget: openai-codex/gpt-6-luna:low
-  default: anthropic/claude-opus-5-5:xhigh
+  default: google-ai-ultra/gemini-4-neon:high
 advisor:
   enabled: false
   syncBacklog: "3"
@@ -103,19 +103,19 @@ dev:
 retry:
   fallbackChains:
     default:
-      - anthropic/claude-opus-5-5
+      - openai-codex/gpt-6.2-sol
     slow:
-      - anthropic/claude-opus-5-5
+      - google-ai-ultra/gemini-4-carbon
     plan:
-      - openai-codex/gpt-6.2-astra
+      - openai-codex/gpt-6.3-astra
     task:
       - openai-codex/gpt-6.2-sol:medium
       - anthropic/claude-sonnet-5-5
       - spark (vllm)/Qwen/Qwen3.8-Flash-Next
     smol:
+      - google-ai-ultra/gemini-4-hydrogen
       - openai-codex/gpt-6.1-terra
-      - anthropic/claude-sonnet-5-5
-      - spark (vllm)/Qwen/Qwen3.8-Flash-Next
+      - xai-oauth/grok-4.7
     tiny:
       - anthropic/claude-haiku-5-5
     commit:
@@ -125,32 +125,12 @@ retry:
     HEAVY:
       - openai-codex/gpt-6.2-astra
     web:
-      - google/gemini-2.5-flash
-      - anthropic/claude-haiku-4-5
-      - openai-codex/gpt-5.6-luna
-      - xai/grok-4.5
-      - web/zai
-      - web/exa
-      - web/tinyfish
-      - web/jina
-      - web/kagi
-      - web/tavily
-      - web/firecrawl
-      - web/brave
-      - web/kimi
-      - web/parallel
-      - web/synthetic
-      - web/searxng
       - web/startpage
+      - xai-oauth/grok-4.7
+      - openai-codex/gpt-6.2-sol
       - web/duckduckgo
-      - web/ecosia
       - web/google
-      - web/mojeek
       - web/public
-      - google-antigravity/gemini-2.5-flash
-      - openai-codex/gpt-5.6-sol
-      - xai-oauth/grok-4.5
-      - web/ollama
   modelFallback: true
   fallbackOn: any
 textVerbosity: high
@@ -275,3 +255,4 @@ modelPresets:
       widget: openai-codex/gpt-6-luna:low
       default: codex-relay/gpt-6.2-sol
     defaultThinkingLevel: auto
+modelPreset: relay
