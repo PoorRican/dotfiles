@@ -32,11 +32,10 @@
   # cannot run when the start-hyprland watchdog respawns Hyprland in safe mode
   # or when "Load config" reloads. Running these as systemd user services with
   # Restart=always means the (still-alive) user manager respawns them whenever
-  # they die. They are enabled on default.target because LightDM does not
-  # activate graphical-session.target for this session.
-  # The Hyprland Lua config still `systemctl --user start`s these at
-  # hyprland.start and on `config.reloaded` so the environment is current and
-  # they are up even before their default.target enablement has taken effect.
+  # they die. The Hyprland Lua config `systemctl --user start`s them at
+  # hyprland.start and on `config.reloaded`, after publishing the Wayland
+  # environment. They are not enabled on default.target: the lingering user
+  # manager reaches it at boot, before any compositor exists.
   systemd.user.services = let
     homeDir = config.home.homeDirectory;
     hmBin = homeDir + "/.local/state/nix/profiles/home-manager/home-path/bin";
@@ -45,8 +44,8 @@
     desktopService = import ../lib/desktop-service.nix;
   in {
     # Reapplies the cbox grave-key runtime binds (see bin/pk-wiki --watch-binds).
-    # Targets graphical-session.target like before; started explicitly from the
-    # Hyprland autostart hook because LightDM does not activate that target.
+    # Started from the Hyprland autostart hook only: nothing activates
+    # graphical-session.target in the console-login session.
     hypr-runtime-binds = {
       Unit = {
         Description = "Reapply cbox Hyprland runtime key bindings";

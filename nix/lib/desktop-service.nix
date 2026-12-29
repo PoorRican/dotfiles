@@ -7,12 +7,18 @@
 # rejects them there with "Unknown key 'StartLimitIntervalSec' in section
 # [Service]", leaving the daemons with no rate limit at all).
 #
+# The daemons belong to graphical-session.target, which nothing activates in the
+# cbox console-login session. The lingering user manager therefore leaves them
+# alone at boot, before any compositor exists; the Hyprland start and reload
+# hooks (configs/hypr/hyprland.lua) start them once Wayland is ready.
+#
 # The description is an argument rather than an `// { Unit.Description = }`
 # override: `//` replaces the whole Unit attrset, which would drop PartOf and the
 # StartLimit keys. Extend the result with lib.recursiveUpdate.
 description: exec: {
   Unit = {
     Description = description;
+    After = [ "graphical-session.target" ];
     PartOf = [ "graphical-session.target" ];
     StartLimitIntervalSec = 30;
     StartLimitBurst = 5;
@@ -22,5 +28,5 @@ description: exec: {
     Restart = "always";
     RestartSec = 3;
   };
-  Install.WantedBy = [ "default.target" ];
+  Install.WantedBy = [ "graphical-session.target" ];
 }

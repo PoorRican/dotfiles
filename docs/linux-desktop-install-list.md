@@ -115,11 +115,14 @@ The launcher uses Arch's `/usr/bin` PATH and sets
 setting rather than passing `--config`: the latter pins the startup Nix store
 file instead of following Home Manager's updated symlink on reload.
 
-The Hyprland hook starts `hypr-cbox-shell.service` after a Wayland round trip
-and imports the session environment before requesting any desktop services.
-Do not enable the shell on `default.target`: a console login can start the user
-manager before the compositor accepts connections. The shell and the Hyprland
-portal backend also check readiness when D-Bus starts them independently.
+The Hyprland hook starts `hypr-cbox-shell.service` and the other desktop
+daemons after a Wayland round trip, importing the session environment before
+requesting any of them. Do not enable them on `default.target`: the lingering
+user manager reaches it at boot, before the compositor accepts connections, so
+the daemons crash until systemd's start limit stops them. They are wanted by
+`graphical-session.target` instead, which this console session never activates.
+The shell and the Hyprland portal backend also check readiness when D-Bus
+starts them independently.
 
 Switch desktop themes by setting `my.desktop.theme = "solid-gold"` or
 `"sourcerer"` in the cbox Home Manager config:
