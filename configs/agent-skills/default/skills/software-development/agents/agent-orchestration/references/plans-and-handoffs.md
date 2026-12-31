@@ -21,7 +21,7 @@ Read the issues and parent constraints together and identify the interfaces and 
 For each issue:
 
 1. Read the issue text and parent epic, explore affected code and cross-boundary coupling, and plan the files to create, move, edit, or leave untouched. Include concrete verification commands and sequence dependencies before dispatch.
-2. Create the next worktree and branch from the previous issue's branch. Check its HEAD against the previous issue's commit before dispatch; if wrong, correct the base before starting work. Record the previous tip for the review range.
+2. Reuse the assigned linked worktree for sequential issues. Check HEAD against the preceding issue's commit and record that tip for review. If a separate worktree is essential, require explicit user approval and provisioning from the primary checkout before dispatch. Never create one from a linked worktree or delegate creation to an isolated task.
 3. Give the implementer the full issue text, exact worktree and branch, relevant plan, architectural decisions, files not to touch, verification commands, and applicable commit conventions. State publication boundaries. Request changed files, command results, commit SHA when applicable, and deviations.
    If committing, forbid `--amend` after a failed commit hook: the commit may not have happened, so amending can silently change the previous issue's commit. Use a follow-up commit for review fixes.
 4. Brief a fresh independent reviewer with the issue text, worktree, preceding tip and head, and one checklist section per acceptance criterion. Do not include the implementer's report. Ask for concrete evidence per criterion, test results, scope and working-tree status, and a verdict of VERIFIED or GAPS_FOUND with specific failures.

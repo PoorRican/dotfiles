@@ -21,7 +21,7 @@ Hermes Kanban workers operate on dispatched tasks and leave handoffs for depende
 
 ## Workspace and retry
 
-Work within `$HERMES_KANBAN_WORKSPACE` unless the task says otherwise. `scratch` is task-private and garbage-collected on archive; `dir:<path>` is shared persistent state; `worktree` is a Git worktree. If a worktree is missing, create it from the main repository: `git worktree add <path> <existing-branch>` for an existing branch, or `git worktree add -b <new-branch> <path>` for a new branch.
+Work within `$HERMES_KANBAN_WORKSPACE` unless the task says otherwise. `scratch` is task-private and garbage-collected on archive; `dir:<path>` is shared persistent state; `worktree` is a Git worktree. Use an assigned linked worktree for repository edits. If missing, block for provisioning: assignment alone does not authorize creation. New worktrees require explicit user approval and creation from the primary checkout, never from a linked worktree.
 
 Call `kanban_show` and read comments before working: a task can be blocked or archived after dispatch. Closed `runs` identify retries; inspect `outcome`, `summary`, and `error`:
 

@@ -7,6 +7,8 @@ description: Use for shared Git checkouts, history changes, worktree retirement,
 
 Shared checkouts and concurrent changes can make a successful Git command conceal lost work or an untested merge. Use these references to preserve ownership and establish what actually landed.
 
+Use a task-owned linked worktree for edits; keep the primary checkout clean. Reuse an appropriate assigned worktree. Instructions below to isolate, build or review are not permission to create a checkout. Ask the user first for each new worktree, including temporary ones. Create only from the primary checkout, outside every checkout. Never create one while working in a linked worktree, even via a wrapper, `git -C` or a subagent. Report the path and disposition at handoff.
+
 | Task | Reference |
 |---|---|
 | Reconcile branches, rebases and rewritten history | [Branch history](references/branch-history-and-landing.md) |

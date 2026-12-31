@@ -18,6 +18,7 @@ Complete guide for managing the PR lifecycle. Each section shows the `gh` way fi
 
 - Authenticated with GitHub (`gh auth status`, or a `GITHUB_TOKEN` for the `curl` fallback)
 - Inside a git repository with a GitHub remote
+- Work in the assigned linked worktree, never the primary checkout. If none is suitable, obtain explicit user approval for creation from the primary before starting. Never create a worktree from another worktree, including through PR checkout helpers.
 
 ### Quick Auth Detection
 
@@ -59,12 +60,10 @@ echo "Owner: $OWNER, Repo: $REPO"
 This part is pure `git` — identical either way:
 
 ```bash
-# Make sure you're up to date
+# In the assigned feature worktree, verify the agreed branch and base.
 git fetch origin
-git checkout main && git pull origin main
-
-# Create and switch to a new branch
-git checkout -b feat/add-user-authentication
+git status --short --branch
+git log --oneline origin/main..HEAD
 ```
 
 Branch naming conventions:
@@ -278,11 +277,11 @@ When asked to auto-fix CI, follow this loop:
 **With gh:**
 
 ```bash
-# Squash merge + delete branch (cleanest for feature branches)
-gh pr merge --squash --delete-branch
+# Leave the checked-out branch in place until worktree retirement.
+gh pr merge --squash
 
 # Enable auto-merge (merges when all checks pass)
-gh pr merge --auto --squash --delete-branch
+gh pr merge --auto --squash
 ```
 
 **With git + curl:**
@@ -299,13 +298,8 @@ curl -s -X PUT \
     \"commit_title\": \"feat: add user authentication (#$PR_NUMBER)\"
   }"
 
-# Delete the remote branch after merge
-BRANCH=$(git branch --show-current)
-git push origin --delete $BRANCH
-
-# Switch back to main locally
-git checkout main && git pull origin main
-git branch -d $BRANCH
+# Report the branch and worktree for separate, authorized retirement.
+git status --short --branch
 ```
 
 Merge methods: `"merge"` (merge commit), `"squash"`, `"rebase"`
@@ -329,11 +323,8 @@ curl -s -X POST \
 ## 7. Complete Workflow Example
 
 ```bash
-# 1. Start from clean main
-git checkout main && git pull origin main
-
-# 2. Branch
-git checkout -b fix/login-redirect-bug
+# 1–2. Verify the assigned fix/login-redirect-bug worktree; do not switch main.
+git status --short --branch
 
 # 3. (Agent makes code changes with file tools)
 
@@ -363,4 +354,4 @@ git push -u origin HEAD
 | Add comment | `gh pr comment N --body "..."` | `curl -X POST .../issues/N/comments -d '{"body":"..."}'` |
 | Request review | `gh pr edit N --add-reviewer user` | `curl -X POST .../pulls/N/requested_reviewers -d '{"reviewers":["user"]}'` |
 | Close PR | `gh pr close N` | `curl -X PATCH .../pulls/N -d '{"state":"closed"}'` |
-| Check out someone's PR | `gh pr checkout N` | `git fetch origin pull/N/head:pr-N && git checkout pr-N` |
+| Inspect another PR without switching checkouts | `gh pr diff N` | `git fetch origin pull/N/head && git diff origin/main...FETCH_HEAD` |

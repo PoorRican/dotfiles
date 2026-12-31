@@ -2,7 +2,7 @@
 
 Use a pinned-tree audit for compatibility across repository boundaries, including producer and consumer shapes, contracts, and pins. Dirty or differently branched checkouts can otherwise produce false findings.
 
-1. Fetch the relevant revisions and give scouts detached, pinned worktrees; clean up the audit worktrees afterwards.
+1. Give scouts the exact revision IDs and use `git show` and `git grep` for read-only checks. If files on disk are essential, use assigned pinned worktrees. New worktrees need explicit user approval and provisioning from the primary checkout, never from a linked worktree. Audit approval does not authorize creation or removal.
 2. Gather ground truth scouts cannot reach, such as remote storage listings, orchestrator state, open pull requests, and configuration key names without values, into a shared file before dispatch.
 3. Fan out one scout per boundary in a single batch with shared context. Ask for file-and-line evidence, the affected owner, a minimal fix, open questions, and explicit inference labels. Distinguish current breakage, drift risk, unfinished cutover, and compatible boundaries.
 4. Re-verify every BREAKS-NOW finding and every lead claim yourself at the pinned revision. For `git grep`, place the revision before `--`; otherwise the search can inspect the working tree instead.
