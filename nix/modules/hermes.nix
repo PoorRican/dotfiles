@@ -533,7 +533,7 @@ in {
           distance = lib.mkOption { type = lib.types.int; };
         };
       };
-      default = { version = "1.0.2"; distance = 1027; };
+      default = { version = "1.1.2"; distance = 0; };
       description = ''
         Release identity of the pinned hermes-agent input: its base version and
         the number of commits past it (0 on a release tag). Upstream's flake
